@@ -482,3 +482,10 @@
 .score__title--semibold {
   font-weight: 600;
 }
+.score__badge--building {
+  background: var(--surface-highlight);
+  color: var(--text-black);
+  font: 600 14px/1 var(--font-body);
+  border: 1.5px dashed var(--neutral-300);
+  box-shadow: none;
+}

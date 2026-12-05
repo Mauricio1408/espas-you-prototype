@@ -313,9 +313,9 @@ export function TenantNotifications() {
 /* Reliability Score — the differentiator                              */
 /* ------------------------------------------------------------------ */
 
-type Person = { name: string; title: string; avatar: string; badge: number; decimals?: number; fill?: boolean };
+type Person = { name: string; title: string; avatar: string; badge: number; decimals?: number; fill?: boolean; badgeLabel?: string; building?: boolean };
 
-const JUAN: Person = { name: juan.name, title: 'Top Applicant', avatar: '/figma/juan-portrait.webp', badge: juan.score };
+const JUAN: Person = { name: juan.name, title: 'Tenant', avatar: '/figma/juan-portrait.webp', badge: juan.score };
 
 type ScoreProps = {
   /** Figma: tenant title is Title/T3/Bold, Trusted Tenants is Title/T3/SemiBold. */
@@ -330,6 +330,8 @@ type ScoreProps = {
   body?: string;
   cta?: string;
   onCta?: (nav: ReturnType<typeof useNav<ScreenId>>) => void;
+  /** Quiet text action under the CTA. */
+  secondary?: { label: string; onClick: (nav: ReturnType<typeof useNav<ScreenId>>) => void };
 };
 
 export function ReliabilityScore({
@@ -342,6 +344,7 @@ export function ReliabilityScore({
   indicator = 'dark',
   backAt,
   layout = 'tenant',
+  secondary,
 }: ScoreProps) {
   const nav = useNav<ScreenId>();
   return (
@@ -371,10 +374,18 @@ export function ReliabilityScore({
           <p className="t-h2">{person.name}</p>
           <div className="score__details">
             <p className="score__role">{person.title}</p>
-            <motion.div className="score__badge" initial={{ scale: 0.7, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 420, damping: 20, delay: 0.45 }}>
-              <span className="score__badge-label">Score</span>
-              <CountUp to={person.badge} delay={0.45} duration={1.1} format={(n) => n.toFixed(person.decimals ?? 0)} />
-            </motion.div>
+            <AnimatePresence mode="wait" initial={false}>
+              {person.building ? (
+                <motion.div key="building" className="score__badge score__badge--building" initial={{ scale: 0.7, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.7, opacity: 0 }} transition={{ type: 'spring', stiffness: 420, damping: 20, delay: 0.45 }}>
+                  Building history
+                </motion.div>
+              ) : (
+                <motion.div key="score" className="score__badge" initial={{ scale: 0.7, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.7, opacity: 0 }} transition={{ type: 'spring', stiffness: 420, damping: 20, delay: 0.2 }}>
+                  <span className="score__badge-label">{person.badgeLabel ?? 'Score'}</span>
+                  <CountUp to={person.badge} delay={0.3} duration={1.1} format={(n) => n.toFixed(person.decimals ?? 0)} />
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
         </motion.div>
       </div>
@@ -384,10 +395,55 @@ export function ReliabilityScore({
           <p className="t-h4-regular c-grey">{body}</p>
         </motion.div>
         <motion.div {...rise(0.45)} style={{ width: '100%' }}>
-          <Button onClick={() => onCta(nav)}>{cta}</Button>
+          {secondary ? (
+            <PrimaryWithSkip label={cta} onPrimary={() => onCta(nav)} skipLabel={secondary.label} onSkip={() => secondary.onClick(nav)} />
+          ) : (
+            <Button onClick={() => onCta(nav)}>{cta}</Button>
+          )}
         </motion.div>
       </div>
     </Screen>
+  );
+}
+
+/**
+ * Tenant reveal. A new account has no rent history, so it starts in the
+ * Building history state (no number). Linking past receipts turns the ledger
+ * into a score; skipping keeps Building history everywhere, landlord side too.
+ */
+export function TenantReliabilityScore() {
+  const { update } = useStore();
+  const [linked, setLinked] = useState(false);
+  const setHistory = (h: 'linked' | 'skipped') => update((s) => ({ ...s, tenant: { ...s.tenant, history: h } }));
+  if (!linked) {
+    return (
+      <ReliabilityScore
+        person={{ ...JUAN, building: true }}
+        title="Your score starts here"
+        body="Link past rent receipts to turn on-time payments into a score landlords trust. New to renting? Landlords see Building history, never a low number."
+        cta="Link my rent history"
+        onCta={() => {
+          setHistory('linked');
+          setLinked(true);
+        }}
+        secondary={{
+          label: 'Skip for now',
+          onClick: (nav) => {
+            setHistory('skipped');
+            nav.push('endOfOnboarding');
+          },
+        }}
+      />
+    );
+  }
+  return (
+    <ReliabilityScore
+      person={JUAN}
+      title="You’re off to a strong start"
+      body="86 out of 100 from 14 months of rent. Your one late payment, in Nov 2025, is already fading. Only landlords you apply to can see this."
+      cta="Continue"
+      secondary={{ label: 'See what’s in my score', onClick: (nav) => nav.push('scoreDetails') }}
+    />
   );
 }
 

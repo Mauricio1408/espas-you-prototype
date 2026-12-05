@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, type ReactNode } from 'react';
+import { computeScore, juanLedger, type ScoreResult } from '../data/score';
 import { allListings, applicants, defaultFavorites, juan, landlords, photos, shiela, type ApplicantStatus, type Listing } from '../data/mock';
 
 /**
@@ -103,8 +104,12 @@ export type AppState = {
     preferences: string[];
     budget: [number, number];
     notifications: boolean | null;
+    /** Rent history linked for the Reliability Score. 'skipped' = Building history. */
+    history: 'linked' | 'skipped';
   };
   favorites: string[];
+  /** Rate-your-stay draft: property and host are rated separately, published double-blind. */
+  review: { property: Record<string, number>; host: Record<string, number>; submitted: boolean };
   filters: { moveIn: string | null; verifiedOnly: boolean; types: string[]; amenities: string[]; price: [number, number] };
   conversation: ChatMessage[];
   draft: ListingDraft;
@@ -146,8 +151,10 @@ export const initialState: AppState = {
     preferences: [], // Figma Interests frame shows the default state: nothing chosen
     budget: [12000, 20000],
     notifications: null,
+    history: 'linked',
   },
   favorites: defaultFavorites,
+  review: { property: {}, host: {}, submitted: false },
   filters: { moveIn: null, verifiedOnly: false, types: [], amenities: [], price: [0, PRICE_MAX] },
   conversation: seedConversation,
   draft: initialDraft,
@@ -184,7 +191,7 @@ function reducer(state: AppState, action: Action): AppState {
   return action.fn(state);
 }
 
-const KEY = 'espas-you-prototype/v2';
+const KEY = 'espas-you-prototype/v3';
 
 function load(): AppState {
   try {
@@ -265,4 +272,10 @@ export function useStore() {
   const ctx = useContext(StoreContext);
   if (!ctx) throw new Error('useStore outside <StoreProvider>');
   return ctx;
+}
+
+/** Juan's live Reliability Score: derived from his ledger, or Building history if he skipped linking it. */
+export function useTenantScore(): ScoreResult {
+  const { state } = useStore();
+  return useMemo(() => computeScore(state.tenant.history === 'skipped' ? [] : juanLedger), [state.tenant.history]);
 }

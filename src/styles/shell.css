@@ -324,3 +324,4 @@
 .drawer .panel {
   border-right: 0;
 }
+.panel__hint--demo { margin: 0 0 8px; }

@@ -1112,3 +1112,8 @@
   position: static;
   order: -1;
 }
+.rvf-score { display: flex; align-items: center; gap: 14px; width: 100%; padding: 4px 4px 0; text-align: left; }
+.rvf-score p { flex: 1; }
+.rvf-note { font: 400 12px/1.45 var(--font-body); color: var(--text-grey); text-align: center; padding: 0 12px; }
+.score-sheet .factors { padding: 0; }
+.score-sheet { max-height: 86vh; overflow-y: auto; }

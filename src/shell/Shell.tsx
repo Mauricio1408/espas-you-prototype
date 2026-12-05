@@ -3,7 +3,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { listingById } from '../data/mock';
 import { Navigator, type Entry, type NavApi } from '../nav/Navigator';
 import { pathTo, registry, screenIds, type Journey, type ScreenId } from '../screens/registry';
-import { useStore } from '../state/store';
+import { useStore, useTenantScore } from '../state/store';
+import { scoreLabel } from '../data/score';
 import { Device } from './Device';
 
 const FIGMA_FILE = 'https://www.figma.com/design/lPeEnqhDEuaoXA6W6Ot3Uq/Espas.you-V2';
@@ -34,6 +35,7 @@ export function Shell() {
   const [drawer, setDrawer] = useState(false);
   const mobile = useIsMobile();
   const { state, reset, update } = useStore();
+  const tenantScore = useTenantScore();
 
   const current = stack[stack.length - 1]?.screen ?? 'splash';
   const meta = registry[current];
@@ -98,6 +100,7 @@ export function Shell() {
         applicants. Coded from the Figma hi-fi, using the prototype’s own motion spec.
       </p>
 
+      <p className="panel__hint panel__hint--demo">Demo control: in the real app the role is chosen once at sign-up. This switch lets you play both sides.</p>
       <div className="segmented" role="tablist" aria-label="Journey">
         {(['tenant', 'landlord'] as Journey[]).map((j) => (
           <button key={j} role="tab" aria-selected={journey === j} className={journey === j ? 'is-active' : ''} onClick={() => startJourney(j)}>
@@ -146,8 +149,12 @@ export function Shell() {
             <dt>Saved homes</dt>
             <dd>{state.favorites.length}</dd>
           </div>
+          <div>
+            <dt>Juan’s score</dt>
+            <dd>{scoreLabel(tenantScore)}</dd>
+          </div>
         </dl>
-        <p className="panel__hint">Apply as Juan, then switch to the landlord journey to approve him — the decision flows back.</p>
+        <p className="panel__hint">Apply as Juan, then switch to the landlord journey to approve him. The decision flows back. Skip linking rent history in onboarding and Shiela sees him as Building history.</p>
         <button
           className="ghost-btn ghost-btn--quiet"
           onClick={() => {

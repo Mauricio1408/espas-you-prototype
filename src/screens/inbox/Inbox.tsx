@@ -8,7 +8,7 @@ import { SuccessBadge } from '../../components/Success';
 import { emojiFor } from '../../data/emoji';
 import { avatars, juan, landlordThreads, listingById, listings, peso, savedLabels, threads, type Listing } from '../../data/mock';
 import { useNav, useParams } from '../../nav/Navigator';
-import { seedConversation, useStore, type ChatMessage } from '../../state/store';
+import { seedConversation, useStore, useTenantScore, type ChatMessage } from '../../state/store';
 import type { ScreenId } from '../registry';
 import './inbox.css';
 
@@ -426,6 +426,7 @@ export function Account() {
   const nav = useNav<ScreenId>();
   const { state, update } = useStore();
   const notif = state.tenant.notifications ?? true;
+  const score = useTenantScore();
   const Row = ({ icon, w, h, label, value, badge, onClick, trailing }: { icon: string; w: number; h: number; label: string; value?: string; badge?: number; onClick?: () => void; trailing?: React.ReactNode }) => (
     <motion.div role="button" tabIndex={0} className="arow" onClick={onClick} onKeyDown={(e) => e.key === 'Enter' && onClick?.()} whileTap={{ backgroundColor: 'rgba(0,0,0,0.03)' }}>
       <span className="arow__icon">
@@ -458,9 +459,9 @@ export function Account() {
             </span>
           </div>
           <div className="profile-card__stats">
-            <button type="button" onClick={() => nav.push('reliabilityScore')}>
-              <b>{juan.score}</b>
-              <span>Reliability Score</span>
+            <button type="button" onClick={() => nav.push('scoreDetails')}>
+              <b>{score.kind === 'scored' ? score.score : 'New'}</b>
+              <span>{score.kind === 'scored' ? `Score · ${score.band}` : 'Building history'}</span>
             </button>
             <span className="profile-card__div" />
             <div>
@@ -469,14 +470,14 @@ export function Account() {
             </div>
             <span className="profile-card__div" />
             <div>
-              <b>{juan.onTime}</b>
+              <b>{score.kind === 'scored' ? `${Math.round((score.onTime / score.total) * 100)}%` : '–'}</b>
               <span>On-time</span>
             </div>
           </div>
         </motion.div>
         <div className="agroup">
           <Row icon="icon-user" w={16.6667} h={18.5} label="Personal Information" onClick={() => nav.push('apply1', { params: { review: true } })} />
-          <Row icon="icon-shield-outline" w={16.6667} h={20.3333} label="Identity Verification" value="Verified" onClick={() => nav.push('reliabilityScore')} />
+          <Row icon="icon-shield-outline" w={16.6667} h={20.3333} label="Identity Verification" value="Verified" onClick={() => nav.push('scoreDetails')} />
           <Row icon="icon-file-text" w={16.6667} h={20.3333} label="My Applications" value="3 active" badge={state.application.status === 'approved' ? 1 : undefined} onClick={() => nav.push('applicationList', { transition: 'dissolve' })} />
         </div>
         <div className="agroup">
@@ -548,21 +549,22 @@ export function ApplicationStatus() {
               {l.id === 'cozy-loft' ? 'Water & Electricity' : l.inclusion} free
               <img src="/figma/dot-575757-4.svg" width={4} height={4} alt="" />
               <span className="applying__rating">
-                {l.rating.toFixed(2)}
-                <span className="applying__stars">
-                  {Array.from({ length: 5 }, (_, i) => (
-                    <img key={i} src="/figma/icon-star-yellow-12.svg" width={12} height={12} alt="" />
-                  ))}
-                </span>
+                Property {l.rating.toFixed(2)} · Host {l.landlord.rating.toFixed(2)}
               </span>
             </p>
           </div>
         </motion.div>
         <motion.div className="sent__buttons" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.55, duration: 0.5, ease: spring }}>
           <Button onClick={() => nav.push('chatThread', { params: { name: l.landlord.name } })}>Message Landlord</Button>
-          <Button variant="secondary" className="btn--outline-light" onClick={() => nav.reset(['tenantDashboard'], { transition: 'push' })}>
-            Back to dashboard
-          </Button>
+          {approved ? (
+            <Button variant="secondary" className="btn--outline-light" onClick={() => nav.push('rateStay')}>
+              Skip ahead: rate your stay
+            </Button>
+          ) : (
+            <Button variant="secondary" className="btn--outline-light" onClick={() => nav.reset(['tenantDashboard'], { transition: 'push' })}>
+              Back to dashboard
+            </Button>
+          )}
         </motion.div>
       </div>
     </Screen>

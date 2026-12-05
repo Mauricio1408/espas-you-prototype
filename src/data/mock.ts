@@ -346,13 +346,16 @@ export type Applicant = {
   status: ApplicantStatus;
   date: string;
   avatar: string;
+  /** No rent history on record yet: shown as Building history, never as a low number. */
+  building?: boolean;
 };
 
 export const applicants: Applicant[] = [
-  { id: 'juan', name: 'Juan Dela Cruz', score: 100, address: 'Bayag, Leon, Iloilo', status: 'In Review', date: 'Sep 11', avatar: avatars.juan },
-  { id: 'sofia', name: 'Sofia Martinez', score: 64, address: '178 Oak Blvd, Unit 5', status: 'Denied', date: 'Oct 27', avatar: avatars.sofia },
-  { id: 'maryjoy', name: 'Mary Joy Santillan', score: 87, address: '403 Elm St, Apt 12B', status: 'Approved', date: 'Aug 03', avatar: avatars.maryJoy },
-  { id: 'bryan', name: 'Bryan Kieth', score: 92, address: '210 Pine Ave, Apt 12', status: 'Pending', date: 'Sep 12', avatar: avatars.bryan },
+  { id: 'juan', name: 'Juan Dela Cruz', score: 86, address: 'Bayag, Leon, Iloilo', status: 'In Review', date: 'Sep 11', avatar: avatars.juan },
+  { id: 'sofia', name: 'Sofia Martinez', score: 53, address: '178 Oak Blvd, Unit 5', status: 'Denied', date: 'Oct 27', avatar: avatars.sofia },
+  { id: 'maryjoy', name: 'Mary Joy Santillan', score: 81, address: '403 Elm St, Apt 12B', status: 'Approved', date: 'Aug 03', avatar: avatars.maryJoy },
+  { id: 'bryan', name: 'Bryan Kieth', score: 94, address: '210 Pine Ave, Apt 12', status: 'Pending', date: 'Sep 12', avatar: avatars.bryan },
+  { id: 'ella', name: 'Ella Reyes', score: 0, building: true, address: 'First-time renter · Jaro, Iloilo', status: 'Pending', date: 'Sep 13', avatar: avatars.anaReyes },
 ];
 
 export const landlordListings = [listings.cozyLoft, listings.spaciousLoft, listings.sunny2br, listings.familyApt];
@@ -374,9 +377,9 @@ export const juan = {
   firstName: 'Juan',
   lastName: 'Dela Cruz',
   name: 'Juan Dela Cruz',
-  score: 100,
+  score: 86, // derived from juanLedger in data/score.ts
   rating: 4.75,
-  onTime: '100%',
+  onTime: '93%',
   phone: '+63 927-179-4922',
   email: 'juandelacruz@gmail.com',
   address: 'Bayag, Leon, Iloilo',
@@ -488,3 +491,43 @@ export const lifestyleMatch: Record<string, (l: Listing) => boolean> = {
   'Zero Deposit': (l) => ['2br-apt', 'studio-park', 'downtown-studio', 'city-apt', 'cottage'].includes(l.id),
   'Pet Friendly': (l) => /pet/i.test(l.inclusion) || ['cozy-loft', 'cottage', 'family-house'].includes(l.id),
 };
+
+/* ---------- Dual ratings + cost transparency ---------- */
+
+/**
+ * Property and Host are rated separately (case study 5.2). The property score is
+ * the listing's own rating; the host score is the landlord's. Sub-scores are a
+ * deterministic spread around each, so every listing reads consistently.
+ */
+export function ratingsFor(l: Listing) {
+  const spread = (base: number, offsets: number[]) => offsets.map((o) => Math.max(1, Math.min(5, +(base + o).toFixed(1))));
+  const [accuracy, condition, cleanliness] = spread(l.rating, [0.08, -0.06, 0.02]);
+  const [responsiveness, repairs, fairness] = spread(l.landlord.rating, [0.03, -0.12, 0.05]);
+  return {
+    property: { score: l.rating, reviews: l.reviews, parts: [['Matches listing', accuracy], ['Condition', condition], ['Cleanliness', cleanliness]] as [string, number][] },
+    host: { score: l.landlord.rating, reviews: l.landlord.reviews, parts: [['Responsiveness', responsiveness], ['Repairs', repairs], ['Fairness', fairness]] as [string, number][] },
+  };
+}
+
+/** Required cost fields → monthly all-in and move-in total, shown before anyone chats. */
+export function costsFor(l: Listing) {
+  const included = /electric|water|utilit/i.test(l.inclusion) || l.id === 'cozy-loft';
+  const utilities = included ? 0 : Math.round(l.price * 0.12 / 50) * 50;
+  const dues = l.id === 'cozy-loft' ? 0 : 1200;
+  const monthly = l.price + utilities + dues;
+  const deposit = l.price; // 1 month
+  const advance = l.price; // 1 month
+  return {
+    monthly,
+    moveIn: deposit + advance,
+    lines: [
+      { k: 'Rent', v: l.price },
+      { k: included ? 'Water & electricity' : 'Utilities (est. avg)', v: utilities, note: included ? 'Included' : undefined },
+      { k: 'Association dues', v: dues, note: dues ? undefined : 'Included' },
+    ],
+    upfront: [
+      { k: 'Security deposit (1 month)', v: deposit, note: 'Refundable' },
+      { k: 'Advance rent (1 month)', v: advance },
+    ],
+  };
+}

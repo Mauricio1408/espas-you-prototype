@@ -1193,3 +1193,5 @@
 .overlay:has(.filters) .overlay__scrim {
   background: transparent;
 }
+.vl__avail { align-self: flex-start; font: 600 12px/1 var(--font-body); color: var(--success); background: var(--success-tint); padding: 6px 10px; border-radius: 99px; }
+.lcard__allin { font: 500 11px/1 var(--font-body); color: var(--text-grey); }
