@@ -39,9 +39,11 @@
 /* Dual rating (View Listing, map sheet) */
 .dual { display: flex; flex-direction: column; gap: var(--v-2); width: 100%; }
 .dual__cols { display: grid; grid-template-columns: 1fr 1fr; gap: var(--v-2); }
-.dual__col { text-align: left; background: var(--surface-highlight); border: 1px solid var(--stroke); border-radius: 14px; padding: var(--v-3); display: flex; flex-direction: column; gap: 2px; cursor: pointer; transition: border-color 0.2s; }
+.dual__col { text-align: left; background: var(--surface-highlight); border: 1px solid var(--stroke); border-radius: 16px; padding: var(--v-3); display: flex; flex-direction: column; gap: 2px; cursor: pointer; transition: border-color 0.2s; }
 .dual__col.is-open { border-color: var(--surface-primary); }
-.dual__label { font: 600 12px/1.3 var(--font-body); text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-grey); }
+.dual__who { display: flex; flex-direction: column; gap: 4px; margin-bottom: var(--v-2); }
+.dual__avatar { border-radius: 50%; object-fit: cover; }
+.dual__label { font: 400 12px/1.3 var(--font-body); color: var(--text-grey); }
 .dual__score { display: flex; align-items: center; gap: 6px; font: 700 24px/1.2 var(--font-display); color: var(--text-black); }
 .dual__hint { font: 400 12px/1.35 var(--font-body); color: var(--text-grey); }
 .dual__parts { overflow: hidden; display: flex; flex-direction: column; gap: 6px; padding: 4px 2px; }

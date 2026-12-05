@@ -112,20 +112,23 @@ export function DualRating({ listing }: { listing: Listing }) {
   const r = ratingsFor(listing);
   const [open, setOpen] = useState<null | 'property' | 'host'>(null);
   const cols = [
-    { key: 'property' as const, label: 'Property', hint: 'Is it what the listing says?', ...r.property },
-    { key: 'host' as const, label: 'Host', hint: 'How the landlord manages it', ...r.host },
+    { key: 'property' as const, label: 'Property', icon: <img src="/figma/icon-home.svg" width={24} height={24} alt="" />, ...r.property },
+    { key: 'host' as const, label: listing.landlord.name.split(' ')[0], icon: <img className="dual__avatar" src={listing.landlord.avatar} width={24} height={24} alt="" />, ...r.host },
   ];
   return (
     <div className="dual">
       <div className="dual__cols">
         {cols.map((c) => (
           <button key={c.key} type="button" className={`dual__col ${open === c.key ? 'is-open' : ''}`} onClick={() => setOpen(open === c.key ? null : c.key)} aria-expanded={open === c.key}>
-            <span className="dual__label">{c.label}</span>
+            <span className="dual__who">
+              {c.icon}
+              <span className="dual__label">{c.label}</span>
+            </span>
             <span className="dual__score">
               {c.score.toFixed(2)}
-              <img src="/figma/icon-star-yellow-12.svg" width={14} height={14} alt="" />
+              <img src="/figma/icon-star-yellow-12.svg" width={16} height={16} alt="" />
             </span>
-            <span className="dual__hint">{c.hint}</span>
+            <span className="dual__hint">{c.reviews} reviews</span>
           </button>
         ))}
       </div>
@@ -144,7 +147,7 @@ export function DualRating({ listing }: { listing: Listing }) {
           </motion.div>
         )}
       </AnimatePresence>
-      <p className="dual__foot">{r.property.reviews} reviews · rated separately so a great unit and a slow landlord don’t blur into one number</p>
+      <p className="dual__foot">Rated separately so a great unit and a slow landlord don’t blur into one number</p>
     </div>
   );
 }
