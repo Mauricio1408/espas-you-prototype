@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useState } from 'react';
-import { peso, type Listing } from '../data/mock';
+import { costsFor, peso, type Listing } from '../data/mock';
 import { useNav } from '../nav/Navigator';
 import { useStore } from '../state/store';
 
@@ -78,7 +78,7 @@ export function ListingCard({ listing, index = 0 }: { listing: Listing; index?: 
         <div className="lcard__stack">
           <p className="t-b2-medium lcard__title">{listing.title}</p>
           <div className="lcard__stack">
-            <p className="t-h4">{peso(listing.price)} / month</p>
+            <p className="t-h4">{peso(costsFor(listing).monthly)} / month <span className="lcard__allin">all-in</span></p>
             <div className="lcard__row">
               <p className="lcard__meta">{listing.inclusion}</p>
               <p className="lcard__rating">

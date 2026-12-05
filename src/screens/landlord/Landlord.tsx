@@ -7,7 +7,10 @@ import { ratingShort, toast } from '../../components/Feed';
 import { Overlay } from '../../components/Inputs';
 import { SuccessBadge } from '../../components/Success';
 import { emojiFor } from '../../data/emoji';
-import { applicants, juan, landlordListings, landlordThreads, listings, peso, type ApplicantStatus } from '../../data/mock';
+import { applicants, juan, landlordListings, landlordThreads, listings, peso, type Applicant, type ApplicantStatus } from '../../data/mock';
+import { applicantLedgers, band, computeScore, juanLedger } from '../../data/score';
+import { ScoreFactors, ScoreRing } from '../trust/Trust';
+import '../trust/trust.css';
 import { Portal, useNav, useParams } from '../../nav/Navigator';
 import { draftToListing, initialDraft, useStore } from '../../state/store';
 import { NotificationsStep, ReliabilityScore, rise } from '../onboarding/Onboarding';
@@ -317,10 +320,10 @@ export function LandlordNotifications() {
 export function TrustedTenants() {
   return (
     <ReliabilityScore
-      person={{ name: 'Shiela Mae Smith', title: 'Verified Landlord', avatar: '/figma/landlord-shiela.webp', badge: 4.95, decimals: 2, fill: true }}
+      person={{ name: 'Shiela Mae Smith', title: 'Verified Landlord', avatar: '/figma/landlord-shiela.webp', badge: 4.95, decimals: 2, fill: true, badgeLabel: 'Host ★' }}
       title="Peace of mind with every tenant"
-      body="Our Tenant Reliability Score screens renters using verified data, so you can confidently choose the right fit for your property."
-      cta="Enlist my property"
+      body="See each applicant’s payment record, income and documents on one screen. The score is one input. You make the call."
+      cta="List my property"
       titleWeight="semibold"
       indicator="grey"
       backAt={[32, 38]}
@@ -357,7 +360,7 @@ export function LandlordDashboard() {
     if (filter === 'Vacant' || filter === 'New Applications') return !occupied(l.id);
     return true;
   });
-  const shownApplicants = applicants
+  const shownApplicants = liveApplicants(state.tenant.history)
     .map((a) => ({ ...a, status: decisions[a.id] ?? a.status }))
     .filter((a) => !query || a.name.toLowerCase().includes(query.toLowerCase()))
     .filter((a) => filter !== 'New Applications' || a.status === 'In Review' || a.status === 'Pending');
@@ -502,10 +505,7 @@ export function LandlordDashboard() {
                       {a.id === 'juan' && juanNew && <span className="new-badge">New</span>}
                     </span>
                     <span className="app-row__meta">
-                      {a.score}
-                      <svg viewBox="0 0 24 24" width="10" height="10" aria-hidden>
-                        <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z" fill="none" stroke="#575757" strokeWidth="2.4" />
-                      </svg>
+                      <ScoreChip a={a} />
                       <span className="app-row__dot" />
                       <span className="app-row__addr">{a.id === 'juan' ? 'Cozy Loft in Uptown Center' : a.address}</span>
                     </span>
@@ -788,16 +788,30 @@ export function LandlordMessages() {
 /* Landlord — Review applicant                                         */
 /* ------------------------------------------------------------------ */
 
+/** Juan's row follows the tenant side: his derived score, or Building history if he skipped linking rent. */
+function liveApplicants(history: 'linked' | 'skipped'): Applicant[] {
+  const r = computeScore(history === 'skipped' ? [] : juanLedger);
+  return applicants.map((a) => (a.id !== 'juan' ? a : r.kind === 'scored' ? { ...a, score: r.score, building: false } : { ...a, score: 0, building: true }));
+}
+
+/** "88 · Strong" or "Building history": a label, never a bare number. */
+export function ScoreChip({ a }: { a: Applicant }) {
+  if (a.building) return <span className="score-chip score-chip--building">Building history</span>;
+  const b = band(a.score);
+  return <span className={`score-chip ${b === 'Strong' || b === 'Good' ? '' : 'score-chip--fair'}`}>{a.score} · {b}</span>;
+}
+
 export function ReviewApplicant() {
   const nav = useNav<ScreenId>();
   const { id = 'juan' } = useParams<{ id: string }>();
   const { state, decide } = useStore();
-  const a = applicants.find((x) => x.id === id) ?? applicants[0];
+  const a = liveApplicants(state.tenant.history).find((x) => x.id === id) ?? applicants[0];
   const isJuan = a.id === 'juan';
   const first = a.name.split(' ')[0];
   const app = state.application;
+  const result = computeScore(isJuan && state.tenant.history === 'skipped' ? [] : applicantLedgers[a.id] ?? []);
   const status = state.landlord.decisions[a.id] ?? a.status;
-  const income = isJuan ? Number(app.work.income.replace(/\D/g, '')) || juan.income : 38000 + a.score * 120;
+  const income = isJuan ? Number(app.work.income.replace(/\D/g, '')) || juan.income : a.building ? 42000 : 38000 + a.score * 120;
   const rent = listings.cozyLoft.price;
   const ratio = income / rent;
   const [confirm, setConfirm] = useState<null | 'Approved' | 'Denied'>(null);
@@ -851,12 +865,7 @@ export function ReviewApplicant() {
             <p className="applying__row applying__row--small">
               Water &amp; Electricity free
               <img src="/figma/dot-grey-4.svg" width={4} height={4} alt="" />
-              4.86
-              <span className="applying__stars">
-                {Array.from({ length: 5 }, (_, i) => (
-                  <img key={i} src="/figma/icon-star-yellow-12.svg" width={12} height={12} alt="" />
-                ))}
-              </span>
+              Property 4.86 · Host 4.95
             </p>
           </div>
         </div>
@@ -875,26 +884,21 @@ export function ReviewApplicant() {
                 </span>
               ))}
             </div>
-            <div className="rvf-profile__stats">
-              <div>
-                <b>{a.score}</b>
-                <span>Reliability Score</span>
-              </div>
-              <div>
-                <b>{isJuan ? juan.rating : (3.9 + a.score / 120).toFixed(2)}</b>
-                <span>Rating</span>
-              </div>
-              <div>
-                <b>{isJuan ? juan.onTime : `${Math.round(a.score * 0.98)}%`}</b>
-                <span>On-time</span>
-              </div>
+            <div className="rvf-score">
+              <ScoreRing result={result} size={92} />
+              <p className="t-b3 c-grey">
+                {result.kind === 'scored'
+                  ? `${result.onTime} of ${result.total} rent payments on time · ${result.streak}-month streak`
+                  : `New to renting. No history yet, which is not the same as a bad history.`}
+              </p>
             </div>
             <motion.button type="button" className="rvf-profile__btn" whileTap={{ scale: 0.96 }} onClick={() => setProfile(true)}>
-              View Profile
+              Why this score?
             </motion.button>
           </motion.div>
 
-          <Section title="Affordability">
+          <Section title="Decision summary">
+            <Row k="Reliability" v={<ScoreChip a={a} />} />
             <Row k="Monthly income" v={peso(income)} />
             <Row
               k="Rent-to-income"
@@ -905,7 +909,8 @@ export function ReviewApplicant() {
                 </span>
               }
             />
-            <Row k="Employment" v={isJuan ? `${app.work.years}, ${app.work.employer.replace(' Inc.', '')}` : '1 year, private sector'} />
+            <Row k="Employment" v={isJuan ? `${app.work.years}, ${app.work.employer.replace(' Inc.', '')}` : a.building ? '6 months, BPO' : '1 year, private sector'} />
+            <Row k="Documents" v="2 of 2 checked" />
           </Section>
 
           <Section title="Tenancy details">
@@ -940,6 +945,7 @@ export function ReviewApplicant() {
             <div className="rvf-message__box">{isJuan ? app.message : 'Hello! I’m interested in the loft and can move in next month.'}</div>
           </div>
 
+          <p className="rvf-note">You decide. The score is one input, next to income, documents and your conversation with {first}.</p>
           <AnimatePresence mode="wait" initial={false}>
             {decided ? (
               <motion.div key="decided" className={`decided decided--${status === 'Approved' ? 'good' : 'bad'}`} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
@@ -981,27 +987,9 @@ export function ReviewApplicant() {
       />
       <Overlay open={profile} onClose={() => setProfile(false)}>
         <div className="score-sheet">
-          <p className="t-h2">Reliability breakdown</p>
-          <p className="t-b2 c-grey">
-            How {first}’s score of {a.score} is built
-          </p>
-          {[
-            ['On-time payments', isJuan ? 100 : a.score, '12 of 12 months'],
-            ['Verified reviews', isJuan ? 95 : a.score - 6, '4.75 average · 8 reviews'],
-            ['Identity & employment', 100, 'ID + employer confirmed'],
-            ['Tenancy history', isJuan ? 100 : a.score - 10, 'No disputes'],
-          ].map(([k, v, sub], i) => (
-            <div key={k as string} className="score-bar">
-              <div className="score-bar__top">
-                <b>{k}</b>
-                <span>{v}</span>
-              </div>
-              <div className="score-bar__track">
-                <motion.span initial={{ width: 0 }} animate={{ width: `${v}%` }} transition={{ delay: 0.2 + i * 0.1, duration: 0.7, ease: spring }} />
-              </div>
-              <small>{sub}</small>
-            </div>
-          ))}
+          <p className="t-h2">Why this score</p>
+          <p className="t-b2 c-grey">The same breakdown {first} sees. It informs your decision; it doesn’t make it.</p>
+          <ScoreFactors result={result} who={first} />
           <Button onClick={() => setProfile(false)}>Done</Button>
         </div>
       </Overlay>

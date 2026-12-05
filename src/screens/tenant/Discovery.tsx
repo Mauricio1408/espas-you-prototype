@@ -7,7 +7,8 @@ import { RealMap, screenToLngLat } from '../../components/RealMap';
 import { SwipeGallery } from '../../components/SwipeGallery';
 import { emojiFor } from '../../data/emoji';
 import { Calendar, formatDate, Overlay, RangeSlider } from '../../components/Inputs';
-import { feed, lifestyleChips, lifestyleMatch, listingById, mapPins, peso, photos, type Listing, type MapPin } from '../../data/mock';
+import { costsFor, feed, lifestyleChips, lifestyleMatch, listingById, mapPins, peso, photos, type Listing, type MapPin } from '../../data/mock';
+import { CostBreakdown, DualRating } from '../trust/Trust';
 import { useNav, useParams } from '../../nav/Navigator';
 import { PRICE_MAX, useStore } from '../../state/store';
 import type { ScreenId } from '../registry';
@@ -233,7 +234,7 @@ function ListingSheet({ listing, onClose }: { listing: Listing; onClose: () => v
                 <span className="lsheet__rating">
                   <img src="/figma/icon-star-20.svg" width={20} height={20} alt="" />
                   <b>{listing.rating.toFixed(2)}</b>
-                  <span>({listing.reviews})</span>
+                  <span>place · {listing.landlord.rating.toFixed(2)} host</span>
                 </span>
               </div>
               <p className="t-h4 c-primary">{listing.id === 'cozy-loft' ? 'Cozy Loft in Uptown Center, Manila' : listing.title}</p>
@@ -243,7 +244,7 @@ function ListingSheet({ listing, onClose }: { listing: Listing; onClose: () => v
           <p className="lsheet__meta">
             {/included/i.test(listing.inclusion) ? listing.inclusion : `${listing.inclusion} Included`}
             <img src="/figma/dot-4.svg" width={4} height={4} alt="" />
-            Up to {listing.maxOccupants ?? 4} pax
+            {peso(costsFor(listing).moveIn)} at move-in
           </p>
         </div>
         <div className="lsheet__cta">
@@ -437,8 +438,8 @@ export function ViewListing() {
       footer={
         <div className="action-bar">
           <div className="action-bar__price">
-            <p className="t-h3 underline">{peso(listing.price)}/month</p>
-            <p className="t-b2 c-grey">{listing.maxOccupants ?? 4} pax</p>
+            <p className="t-h3 underline">{peso(costsFor(listing).monthly)}/month</p>
+            <p className="t-b2 c-grey">All-in · {peso(costsFor(listing).moveIn)} at move-in</p>
           </div>
           <motion.button
             type="button"
@@ -474,6 +475,7 @@ export function ViewListing() {
           <motion.div className="vl__intro" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: spring, delay: 0.15 }}>
             <h1 className="vl__title">{isHero ? 'Cozy Loft in Uptown Center, Manila' : listing.title}</h1>
             <div className="vl__sub">
+              {listing.status && <span className="vl__avail">● {listing.status}</span>}
               <p className="t-b1-semibold">{listing.location}</p>
               <p className="vl__beds">
                 {isHero ? '4 Double Beds' : '2 Double Beds'}
@@ -483,31 +485,7 @@ export function ViewListing() {
             </div>
           </motion.div>
 
-          <div className="vl__stats">
-            <div className="vl__stat">
-              <p className="t-h3">{listing.rating.toFixed(2)}</p>
-              <span className="vl__stars">
-                {Array.from({ length: 5 }, (_, i) => (
-                  <motion.img key={i} src="/figma/icon-star-yellow-12.svg" width={12} height={12} alt="" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.3 + i * 0.06, type: 'spring', stiffness: 500, damping: 15 }} />
-                ))}
-              </span>
-            </div>
-            <img className="vl__vdiv" src="/figma/divider-v45.svg" width={45} height={1} alt="" />
-            <div className="vl__fav">
-              <img src="/figma/laurel-left.svg" width={20} height={37.551} alt="" style={{ transform: 'scaleY(-1) rotate(180deg)' }} />
-              <p>
-                Tenant
-                <br />
-                Favorite
-              </p>
-              <img src="/figma/laurel-right.svg" width={20} height={37.551} alt="" />
-            </div>
-            <img className="vl__vdiv" src="/figma/divider-v45.svg" width={45} height={1} alt="" />
-            <div className="vl__stat">
-              <p className="t-h3">{listing.reviews}</p>
-              <p className="t-b1-medium c-grey">Reviews</p>
-            </div>
-          </div>
+          <DualRating listing={listing} />
 
           <img src="/figma/divider-dashed.svg" width={385} height={1} alt="" />
 
@@ -523,7 +501,7 @@ export function ViewListing() {
             <div className="landlord-row__text">
               <p className="landlord-row__meta">
                 <span>
-                  {listing.landlord.rating.toFixed(2)}
+                  Host {listing.landlord.rating.toFixed(2)}
                   <img src="/figma/icon-star-yellow-12.svg" width={12} height={12} alt="" />
                 </span>
                 <img src="/figma/dot-grey-4.svg" width={4} height={4} alt="" />
@@ -574,6 +552,13 @@ export function ViewListing() {
             <Button variant="primary" size="md" className="btn--dark" onClick={() => setMoreOpen((o) => !o)}>
               {moreOpen ? 'Show less' : 'Show 8 others'}
             </Button>
+          </div>
+
+          <img src="/figma/divider-dashed.svg" width={385} height={1} alt="" />
+
+          <div className="vl__block">
+            <h2 className="vl__h2">What you’ll pay</h2>
+            <CostBreakdown listing={listing} />
           </div>
 
           <img src="/figma/divider-dashed.svg" width={385} height={1} alt="" />

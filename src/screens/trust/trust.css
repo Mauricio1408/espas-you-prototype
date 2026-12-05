@@ -1,0 +1,83 @@
+/* Trust surfaces: score details, dual ratings, costs, rate-your-stay. Tokens only. */
+.trust { padding-bottom: 40px; }
+.trust__hero { display: flex; flex-direction: column; align-items: center; gap: var(--v-3); padding: var(--v-4) var(--gutter) var(--v-2); text-align: center; }
+.trust__hero-copy { max-width: 340px; }
+.trust__h2 { font: 600 16px/1.3 var(--font-display); color: var(--text-black); margin: var(--v-6) var(--gutter) var(--v-3); }
+.trust__cta { padding: var(--v-6) var(--gutter) 0; }
+
+.ring { position: relative; display: grid; place-items: center; }
+.ring svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+.ring__track { fill: none; stroke: var(--neutral-200); stroke-width: 10; }
+.ring__fill { fill: none; stroke: var(--surface-primary); stroke-width: 10; stroke-linecap: round; }
+.ring__label { display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
+.ring__label b { font: 700 36px/1 var(--font-display); color: var(--text-black); }
+.ring__label b.ring__building { font-size: 22px; }
+.ring__label span { font: 500 12px/1.4 var(--font-body); color: var(--text-grey); margin-top: 4px; }
+
+.factors { display: flex; flex-direction: column; gap: var(--v-2); padding: 0 var(--gutter); }
+.factor { background: var(--surface-highlight); border-radius: 14px; padding: var(--v-3) var(--v-4); border-left: 4px solid var(--neutral-200); box-shadow: var(--elevation-default); }
+.factor--good { border-left-color: var(--green-300); }
+.factor--ok { border-left-color: var(--yellow-400); }
+.factor--note { border-left-color: var(--surface-primary); }
+.factor__top { display: flex; justify-content: space-between; gap: var(--v-2); font: 500 14px/1.4 var(--font-body); color: var(--text-grey); }
+.factor__top b, .factor--note b { font-weight: 700; color: var(--text-black); }
+.factor p { font: 400 12px/1.45 var(--font-body); color: var(--text-grey); margin-top: 4px; }
+.factor__meter { height: 6px; border-radius: 99px; background: var(--neutral-100); margin-top: 8px; overflow: hidden; }
+.factor__meter span { display: block; height: 100%; background: var(--yellow-400); border-radius: inherit; }
+
+.timeline { margin: 0 var(--gutter); background: var(--surface-highlight); border-radius: 14px; box-shadow: var(--elevation-default); }
+.timeline__row { display: flex; align-items: center; gap: var(--v-3); padding: var(--v-3) var(--v-4); }
+.timeline__row + .timeline__row { border-top: 1px solid var(--neutral-100); }
+.timeline__delta { width: 36px; height: 24px; border-radius: 99px; display: grid; place-items: center; font: 700 12px/1 var(--font-body); background: var(--neutral-100); color: var(--text-grey); }
+.timeline__delta.is-up { background: var(--success-tint); color: var(--success); }
+.timeline__delta.is-down { background: var(--primary-tint); color: var(--red-300); }
+.timeline__text { flex: 1; display: flex; flex-direction: column; }
+.timeline__text b { font: 600 14px/1.3 var(--font-body); color: var(--text-black); }
+.timeline__text small { font: 400 12px/1.4 var(--font-body); color: var(--text-grey); }
+.timeline__score { font: 700 16px/1 var(--font-display); color: var(--text-black); }
+
+/* Dual rating (View Listing, map sheet) */
+.dual { display: flex; flex-direction: column; gap: var(--v-2); width: 100%; }
+.dual__cols { display: grid; grid-template-columns: 1fr 1fr; gap: var(--v-2); }
+.dual__col { text-align: left; background: var(--surface-highlight); border: 1px solid var(--stroke); border-radius: 16px; padding: var(--v-3); display: flex; flex-direction: column; gap: 2px; cursor: pointer; transition: border-color 0.2s; }
+.dual__col.is-open { border-color: var(--surface-primary); }
+.dual__who { display: flex; flex-direction: column; gap: 4px; margin-bottom: var(--v-2); }
+.dual__avatar { border-radius: 50%; object-fit: cover; }
+.dual__label { font: 400 12px/1.3 var(--font-body); color: var(--text-grey); }
+.dual__score { display: flex; align-items: center; gap: 6px; font: 700 24px/1.2 var(--font-display); color: var(--text-black); }
+.dual__hint { font: 400 12px/1.35 var(--font-body); color: var(--text-grey); }
+.dual__parts { overflow: hidden; display: flex; flex-direction: column; gap: 6px; padding: 4px 2px; }
+.dual__part { display: grid; grid-template-columns: 120px 1fr 28px; align-items: center; gap: var(--v-2); font: 400 13px/1.3 var(--font-body); color: var(--text-grey); }
+.dual__part b { color: var(--text-black); text-align: right; }
+.dual__bar { height: 6px; border-radius: 99px; background: var(--neutral-100); overflow: hidden; }
+.dual__bar span { display: block; height: 100%; background: var(--yellow-400); border-radius: inherit; }
+.dual__foot { font: 400 12px/1.4 var(--font-body); color: var(--text-grey); }
+
+/* Costs */
+.costs { display: flex; flex-direction: column; gap: var(--v-3); width: 100%; }
+.costs__group { background: var(--surface-highlight); border: 1px solid var(--stroke); border-radius: 14px; padding: 4px var(--v-4); }
+.costs__row { display: flex; justify-content: space-between; gap: var(--v-3); padding: 10px 0; font: 400 14px/1.35 var(--font-body); color: var(--text-grey); }
+.costs__row + .costs__row { border-top: 1px solid var(--neutral-100); }
+.costs__row em { font-style: normal; color: var(--success); font-weight: 600; }
+.costs__row small { color: var(--text-light-grey); }
+.costs__row--total { color: var(--text-black); font-weight: 600; }
+.costs__row--total b { font: 700 16px/1.3 var(--font-display); }
+.costs__foot { font: 400 12px/1.4 var(--font-body); color: var(--text-grey); }
+
+/* Rate your stay */
+.blind { margin: var(--v-2) var(--gutter) var(--v-4); padding: var(--v-3) var(--v-4); border-radius: 14px; background: var(--warning-tint); }
+.blind b { font: 700 13px/1.3 var(--font-body); color: var(--warning); }
+.blind p { font: 400 13px/1.45 var(--font-body); color: var(--text-black); margin-top: 2px; }
+.rate-card { margin: 0 var(--gutter) var(--v-3); background: var(--surface-highlight); border-radius: 14px; padding: var(--v-4); box-shadow: var(--elevation-default); }
+.rate-card__head { font: 700 16px/1.3 var(--font-display); color: var(--text-black); }
+.rate-card__hint { font: 400 12px/1.4 var(--font-body); color: var(--text-grey); margin: 2px 0 var(--v-2); }
+.rate-row { display: flex; align-items: center; justify-content: space-between; padding: 8px 0; font: 500 14px/1.3 var(--font-body); color: var(--text-black); }
+.stars { display: flex; gap: 2px; }
+.stars button { width: 32px; height: 32px; font-size: 24px; line-height: 1; color: var(--neutral-200); background: none; border: 0; cursor: pointer; }
+.stars button.is-on { color: var(--yellow-400); }
+.rate-done { margin: 0 var(--gutter); display: flex; flex-direction: column; gap: var(--v-3); background: var(--surface-highlight); border-radius: 14px; padding: var(--v-5); box-shadow: var(--elevation-default); }
+
+/* Score chip used on landlord rows */
+.score-chip { display: inline-flex; align-items: center; gap: 4px; font: 600 12px/1 var(--font-body); padding: 4px 8px; border-radius: 99px; background: var(--success-tint); color: var(--success); }
+.score-chip--building { background: var(--neutral-100); color: var(--text-grey); }
+.score-chip--fair { background: var(--warning-tint); color: var(--warning); }
