@@ -3,6 +3,7 @@ import { LogIn, SignInOptions, SignUp, Splash, Start } from './auth/Auth';
 import {
   EndOfOnboarding,
   TenantReliabilityScore,
+  LandlordEndOfOnboarding,
   RoleSelection,
   RoleSelectionLandlord,
   TenantBasicInfo,
@@ -45,7 +46,7 @@ const screens = {
   tenantPreferences: { title: 'Interests', section: '02 Tenant Onboarding', journey: 'tenant', figma: '2361:15092', parent: 'tenantBasicInfo', component: TenantPreferences, note: 'Chips toggle Default ↔ Active (plus rotates into ×). Next stays disabled until at least one is chosen.' },
   tenantNotifications: { title: 'Allow Notifications', section: '02 Tenant Onboarding', journey: 'tenant', figma: '2386:15849', parent: 'tenantPreferences', component: TenantNotifications, note: 'A preview push notification drops in to show the value before the system prompt asks.' },
   reliabilityScore: { title: 'Reliability Score', section: '02 Tenant Onboarding', journey: 'tenant', figma: '2389:16781', parent: 'tenantNotifications', component: TenantReliabilityScore, note: 'REMADE. A new account starts as Building history, with no number. Link rent history to watch the score count up to 86, or skip and stay Building history on the landlord side too.' },
-  endOfOnboarding: { title: 'End of Onboarding', section: '02 Tenant Onboarding', journey: 'tenant', figma: '2524:14640', parent: 'reliabilityScore', component: EndOfOnboarding, note: 'A short brand-coloured confetti burst; Continue dissolves into the dashboard and clears the onboarding stack.' },
+  endOfOnboarding: { title: 'End of Onboarding', section: '02 Tenant Onboarding', journey: 'tenant', figma: '2524:14640', parent: 'reliabilityScore', component: EndOfOnboarding, note: 'The Trust Stack loops the three trust signals every 2s (you, your match, your landlord), then a confetti burst; Continue dissolves into the dashboard and clears the onboarding stack.' },
 
   tenantDashboard: { title: 'Dashboard', section: '03 Tenant Discovery', journey: 'tenant', figma: '2406:18516', component: TenantDashboard, note: 'Lifestyle chips really filter the feed (cards re-flow with layout animation). Hearts save to Favorites with a pop and a toast; the badge on the tab bar updates live.' },
   mapView: { title: 'Map View', section: '03 Tenant Discovery', journey: 'tenant', figma: '2456:12391', parent: 'tenantDashboard', component: MapView, note: 'A real, draggable OpenStreetMap map (MapLibre + OpenFreeMap) around U.P. Town Center replaces the Figma screenshot; pins sit where Figma draws them. The search bar morphs from the dashboard; tap a pin to raise its listing sheet. Struck-out pins are taken.' },
@@ -74,6 +75,7 @@ const screens = {
   idScan: { title: 'ID Scan — Front / Back', section: '07 Landlord Onboarding', journey: 'landlord', figma: '2898:8668', parent: 'landlordVerify', component: IdScanBack, note: 'The scan modal on its own: front, then back, with a mock ID card sliding into the viewfinder.' },
   landlordNotifications: { title: 'Allow Notifications', section: '07 Landlord Onboarding', journey: 'landlord', figma: '2893:8555', parent: 'landlordVerify', component: LandlordNotifications, note: 'Same pattern as the tenant step, with a landlord-flavoured preview notification.' },
   trustedTenants: { title: 'Trusted Tenants', section: '07 Landlord Onboarding', journey: 'landlord', figma: '2895:8617', parent: 'landlordNotifications', component: TrustedTenants, note: 'REMADE. Shiela gets a Host rating, not a score, so the tenant score and landlord ratings never mix. Reuses the Reliability Score layout to sell the landlord on the same signal tenants earn.' },
+  landlordEndOfOnboarding: { title: 'End of Onboarding', section: '07 Landlord Onboarding', journey: 'landlord', figma: '3209:9874', parent: 'trustedTenants', component: LandlordEndOfOnboarding, note: 'Mirror of the tenant end screen: the Trust Stack loops Verified Landlord → Top Applicant → move-in ready listing every 2s (static under reduced motion).' },
 
   landlordDashboard: { title: 'Landlord Dashboard', section: '05 Landlord', journey: 'landlord', figma: '2518:12816', component: LandlordDashboard, note: 'Live search and quick filters. If Juan applied in the tenant journey he appears with a pulsing “New” badge; tab bar scrolls to sections.' },
   landlordListings: { title: 'Listings', section: '05 Landlord', journey: 'landlord', figma: '3017:8629', component: LandlordListings, note: 'Full Listings tab (hi-fi build of WF “Listings”): All / Available Now / Drafts. The unpublished Add Listing draft shows its progress and resumes where you left off; a published listing appears here as New · Vacant.' },

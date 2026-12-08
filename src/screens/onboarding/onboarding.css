@@ -437,6 +437,11 @@
   width: 99.94%;
   height: 95.05%;
 }
+.end__stack {
+  position: absolute;
+  left: 0;
+  top: 196px;
+}
 .end__brand {
   position: absolute;
   left: calc(50% + 5px);

@@ -328,7 +328,7 @@ export function TrustedTenants() {
       indicator="grey"
       backAt={[32, 38]}
       layout="landlord"
-      onCta={(nav) => nav.reset(['landlordDashboard'], { transition: 'dissolve' })}
+      onCta={(nav) => nav.push('landlordEndOfOnboarding')}
     />
   );
 }

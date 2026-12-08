@@ -3,9 +3,11 @@ import { useState, type ReactNode } from 'react';
 import { Screen, type Indicator } from '../../components/Chrome';
 import { BackLink, Button, PrimaryWithSkip, ProgressBar, RadioCard, TitleBlock } from '../../components/Controls';
 import { CountUp, DateField, Dropdown, RangeSlider, SystemAlert } from '../../components/Inputs';
-import { juan, preferenceTags } from '../../data/mock';
+import { juan, landlords, listings, preferenceTags } from '../../data/mock';
+import { TrustStack, type TrustCard } from '../../components/TrustStack';
 import { useNav, useParams } from '../../nav/Navigator';
-import { useStore, type Role } from '../../state/store';
+import { useStore, useTenantScore, type Role } from '../../state/store';
+import type { ScoreResult } from '../../data/score';
 import type { ScreenId } from '../registry';
 import './onboarding.css';
 
@@ -451,32 +453,58 @@ export function TenantReliabilityScore() {
 /* End of Onboarding                                                   */
 /* ------------------------------------------------------------------ */
 
-export function EndOfOnboarding() {
+/** Juan's card follows his live score: a number once history is linked, Building history if he skipped. */
+const youCard = (r: ScoreResult): TrustCard => ({
+  id: 'juan', title: juan.name, thumb: '/figma/juan-portrait.webp', shape: 'person',
+  chip: { label: 'Verified Tenant', tone: 'red' },
+  pill: r.kind === 'scored' ? { label: 'Score', value: String(r.score) } : { label: '', value: 'Building history' },
+});
+const HOST: TrustCard = { id: 'shiela', title: landlords.shiela.name, thumb: '/figma/landlord-shiela.webp', shape: 'person', chip: { label: 'Verified Landlord', tone: 'red' }, pill: { label: 'Host ★', value: landlords.shiela.rating.toFixed(2) } };
+const PLACE: TrustCard = { id: 'loft', title: listings.cozyLoft.title.split(' in ')[0], thumb: listings.cozyLoft.image, shape: 'place', chip: { label: 'Ready to Move In', tone: 'green' }, pill: { label: 'Rent', value: `₱${(listings.cozyLoft.price / 1000).toFixed(1)}K` } };
+
+const END = {
+  tenant: {
+    order: ['you', 'place', 'host'],
+    summary: 'You are a verified tenant, matched with a move-in ready place from a verified landlord.',
+    body: 'We’ve tailored your feed based on your lifestyle and budget. Let’s find a space that feels like home.',
+    home: 'tenantDashboard',
+  },
+  landlord: {
+    order: ['host', 'you', 'place'],
+    summary: 'You are a verified landlord, matched with verified tenants for a move-in ready listing.',
+    body: 'Your listings now carry the Verified badge. Let’s find tenants you can trust.',
+    home: 'landlordDashboard',
+  },
+} as const satisfies Record<'tenant' | 'landlord', { order: readonly ('you' | 'place' | 'host')[]; summary: string; body: string; home: ScreenId }>;
+
+export function EndOfOnboarding({ role = 'tenant' }: { role?: 'tenant' | 'landlord' }) {
   const nav = useNav<ScreenId>();
+  const end = END[role];
+  const score = useTenantScore();
+  const cards = end.order.map((k) => (k === 'you' ? youCard(score) : k === 'host' ? HOST : PLACE));
   return (
     <Screen
       background="var(--surface-highlight)"
-      backdrop={
-        <div className="end__hero" aria-hidden>
-          <motion.img src="/figma/end-house.webp" alt="" initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, ease: spring }} />
-        </div>
-      }
+      backdrop={<div className="end__hero" aria-hidden />}
     >
       <motion.div className="end__brand" initial={{ opacity: 0, scale: 0.85 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.7, ease: spring, delay: 0.1 }}>
         <img src="/figma/logo-red-104.svg" width={104.557} height={104.557} alt="" />
         <img src="/figma/wordmark-red.svg" width={139.1} height={25.4} alt="Espas.you" />
       </motion.div>
+      <TrustStack className="end__stack" cards={cards} summary={end.summary} />
       <motion.div className="end__copy" {...rise(0.3)}>
         <h1 className="score__title">You're all set!</h1>
-        <p className="t-h4-regular c-grey">We’ve tailored your feed based on your lifestyle and budget. Let's find a space that feels like home.</p>
+        <p className="t-h4-regular c-grey">{end.body}</p>
       </motion.div>
       <motion.div className="end__cta" {...rise(0.4)}>
-        <Button onClick={() => nav.reset(['tenantDashboard'], { transition: 'dissolve' })}>Continue</Button>
+        <Button onClick={() => nav.reset([end.home], { transition: 'dissolve' })}>Continue</Button>
       </motion.div>
       <Confetti />
     </Screen>
   );
 }
+
+export const LandlordEndOfOnboarding = () => <EndOfOnboarding role="landlord" />;
 
 /** A small, brand-coloured celebration burst for the end of onboarding. */
 function Confetti() {
