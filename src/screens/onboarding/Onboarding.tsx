@@ -459,29 +459,32 @@ const youCard = (r: ScoreResult): TrustCard => ({
   chip: { label: 'Verified Tenant', tone: 'red' },
   pill: r.kind === 'scored' ? { label: 'Score', value: String(r.score) } : { label: '', value: 'Building history' },
 });
-const HOST: TrustCard = { id: 'shiela', title: landlords.shiela.name, thumb: '/figma/landlord-shiela.webp', shape: 'person', chip: { label: 'Verified Landlord', tone: 'red' }, pill: { label: 'Host ★', value: landlords.shiela.rating.toFixed(2) } };
-const PLACE: TrustCard = { id: 'loft', title: listings.cozyLoft.title.split(' in ')[0], thumb: listings.cozyLoft.image, shape: 'place', chip: { label: 'Ready to Move In', tone: 'green' }, pill: { label: 'Rent', value: `₱${(listings.cozyLoft.price / 1000).toFixed(1)}K` } };
+const hostCard = (title: string): TrustCard => ({ id: 'shiela', title, thumb: '/figma/landlord-shiela.webp', shape: 'person', chip: { label: 'Verified Landlord', tone: 'red' }, pill: { label: 'Host ★', value: landlords.shiela.rating.toFixed(2) } });
+const placeCard = (title: string): TrustCard => ({ id: 'loft', title, thumb: listings.cozyLoft.image, shape: 'place', chip: { label: 'Ready to Move In', tone: 'green' }, pill: { label: 'Rent', value: `₱${(listings.cozyLoft.price / 1000).toFixed(1)}K` } });
 
 const END = {
   tenant: {
     order: ['you', 'place', 'host'],
-    summary: 'You are a verified tenant, matched with a move-in ready place from a verified landlord.',
+    /** Tenant sees what the platform promises; the landlord sees their own profile and listing. */
+    titles: { place: 'Places fit for you', host: 'Reliable Landlords' },
+    summary: 'You are a verified tenant. Next up: move-in ready places fit for you, from reliable, verified landlords.',
     body: 'We’ve tailored your feed based on your lifestyle and budget. Let’s find a space that feels like home.',
     home: 'tenantDashboard',
   },
   landlord: {
     order: ['host', 'you', 'place'],
+    titles: { place: 'Cozy Loft in Manila', host: landlords.shiela.name },
     summary: 'You are a verified landlord, matched with verified tenants for a move-in ready listing.',
     body: 'Your listings now carry the Verified badge. Let’s find tenants you can trust.',
     home: 'landlordDashboard',
   },
-} as const satisfies Record<'tenant' | 'landlord', { order: readonly ('you' | 'place' | 'host')[]; summary: string; body: string; home: ScreenId }>;
+} as const satisfies Record<'tenant' | 'landlord', { order: readonly ('you' | 'place' | 'host')[]; titles: { place: string; host: string }; summary: string; body: string; home: ScreenId }>;
 
 export function EndOfOnboarding({ role = 'tenant' }: { role?: 'tenant' | 'landlord' }) {
   const nav = useNav<ScreenId>();
   const end = END[role];
   const score = useTenantScore();
-  const cards = end.order.map((k) => (k === 'you' ? youCard(score) : k === 'host' ? HOST : PLACE));
+  const cards = end.order.map((k) => (k === 'you' ? youCard(score) : k === 'host' ? hostCard(end.titles.host) : placeCard(end.titles.place)));
   return (
     <Screen
       background="var(--surface-highlight)"

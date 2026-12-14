@@ -23,29 +23,20 @@ const MOUNT_TRANSITION = {
   delay: 0.15,
 } as const;
 
+/**
+ * Slots from Figma "Trust Stack · End of Onboarding" (3214:1183 / 3218:1012), at 0.867x:
+ * front card centred 8px above the deck middle, backs scaled 0.865 with a 2px blur.
+ * Offsets are card-centre to deck-centre.
+ */
+const BACK_SCALE = 371 / 429;
+const SLOTS = [
+  { animate: { y: -8, scale: 1, opacity: 1, filter: 'blur(0px)' }, zIndex: 3 }, // front
+  { animate: { y: -79, scale: BACK_SCALE, opacity: 1, filter: 'blur(2px)' }, zIndex: 1 }, // top
+  { animate: { y: 80, scale: BACK_SCALE, opacity: 1, filter: 'blur(2px)' }, zIndex: 2 }, // bottom
+];
+
 function getSlotStyle(slot: number) {
-  if (slot === 0) {
-    return {
-      animate: { y: 0, scale: 1, opacity: 1, filter: 'blur(0px)' },
-      zIndex: 3,
-    };
-  }
-  if (slot === 1) {
-    return {
-      animate: { y: -92, scale: 0.84, opacity: 0.75, filter: 'blur(2.5px)' },
-      zIndex: 1,
-    };
-  }
-  if (slot === 2) {
-    return {
-      animate: { y: 92, scale: 0.84, opacity: 0.75, filter: 'blur(2.5px)' },
-      zIndex: 2,
-    };
-  }
-  return {
-    animate: { y: 92, scale: 0.84, opacity: 0, filter: 'blur(2.5px)' },
-    zIndex: 0,
-  };
+  return SLOTS[slot] ?? { animate: { ...SLOTS[2].animate, opacity: 0 }, zIndex: 0 };
 }
 
 export function TrustStack({
