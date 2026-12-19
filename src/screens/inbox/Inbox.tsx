@@ -2,7 +2,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { ChevronsDown } from 'react-feather';
 import { Screen } from '../../components/Chrome';
-import { Button } from '../../components/Controls';
+import { BackButton, Button } from '../../components/Controls';
 import { TenantBottomNav, toast } from '../../components/Feed';
 import { SuccessBadge } from '../../components/Success';
 import { emojiFor } from '../../data/emoji';
@@ -215,9 +215,7 @@ export function ApplicationList() {
     <Screen indicator="grey" footer={<TenantBottomNav active="account" />}>
       <div className="scroll inbox">
         <div className="inbox__back">
-          <motion.button type="button" className="round-icon" onClick={nav.back} whileTap={{ scale: 0.9 }} aria-label="Back">
-            <img src="/figma/icon-arrow-left.svg" width={24} height={24} alt="" />
-          </motion.button>
+          <BackButton onClick={nav.back} />
         </div>
         <Header title="Applications" sub={`${rows.length} active applications`} actions={<RoundIcon src="/figma/icon-sliders.svg" w={18.5} h={15.5} label="Filter" onClick={() => toast('Filters coming soon')} />} />
         <Tabs id="apps" tabs={['All', 'Available Now', 'Price drop'] as FavTab[]} value={tab} onChange={setTab} />
@@ -386,9 +384,7 @@ export function ChatThread() {
       }
     >
       <div className="chat__head">
-        <motion.button type="button" className="round-icon" onClick={nav.back} whileTap={{ scale: 0.9 }} aria-label="Back">
-          <img src="/figma/icon-arrow-left.svg" width={24} height={24} alt="" />
-        </motion.button>
+        <BackButton onClick={nav.back} />
         <span className="thread__avatar">
           <img src={avatar} alt="" />
         </span>

@@ -61,7 +61,7 @@ export type Listing = {
 };
 
 export const landlords = {
-  shiela: { name: 'Shiela Mae Smith', rating: 4.95, reviews: 426, avatar: avatars.shiela },
+  shiela: { name: 'Shiela Mae Smith', rating: 4.95, reviews: 285, avatar: avatars.shiela },
   annaLee: { name: 'Anna Lee', rating: 4.78, reviews: 132, avatar: avatars.ana },
   carlos: { name: 'Carlos Mendoza', rating: 4.92, reviews: 88, avatar: avatars.carlo },
 } satisfies Record<string, Landlord>;

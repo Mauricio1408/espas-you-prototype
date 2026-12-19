@@ -1,7 +1,8 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useState } from 'react';
+import { MapPin } from 'react-feather';
 import { Screen } from '../../components/Chrome';
-import { Button } from '../../components/Controls';
+import { BackButton, Button, CommentField, TextAction } from '../../components/Controls';
 import { toast } from '../../components/Feed';
 import { costsFor, listingById, peso, ratingsFor, type Listing } from '../../data/mock';
 import { juanLedger, MIN_PAYMENTS, scoreHistory, type ScoreResult } from '../../data/score';
@@ -18,15 +19,15 @@ const spring = [0.32, 0.72, 0, 1] as const;
 /* Shared: score ring, factors, dual rating, cost breakdown            */
 /* ------------------------------------------------------------------ */
 
-/** A ring that fills to the score, or a dashed "Building history" ring. */
+/** A ring that fills to the score, or an empty track while history builds. `Trust / Score Ring` */
 export function ScoreRing({ result, size = 132 }: { result: ScoreResult; size?: number }) {
-  const r = size / 2 - 8;
+  const r = size / 2 - 5; // 10px stroke, flush with the box
   const c = 2 * Math.PI * r;
   const scored = result.kind === 'scored';
   return (
-    <div className="ring" style={{ width: size, height: size }}>
+    <div className={`ring ${size < 110 ? 'ring--compact' : ''}`} style={{ width: size, height: size }} role="img" aria-label={scored ? `Reliability score ${result.score}, ${result.band}` : 'No score yet, building history'}>
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden>
-        <circle cx={size / 2} cy={size / 2} r={r} className="ring__track" strokeDasharray={scored ? undefined : '4 6'} />
+        <circle cx={size / 2} cy={size / 2} r={r} className="ring__track" />
         {scored && (
           <motion.circle
             cx={size / 2}
@@ -48,8 +49,8 @@ export function ScoreRing({ result, size = 132 }: { result: ScoreResult; size?: 
           </>
         ) : (
           <>
-            <b className="ring__building">New</b>
-            <span>Building history</span>
+            <b>—</b>
+            <span>Building</span>
           </>
         )}
       </div>
@@ -76,7 +77,7 @@ export function ScoreFactors({ result, who = 'you' }: { result: ScoreResult; who
   const late = result.lates[0];
   return (
     <div className="factors">
-      <Factor title="On-time payments" value={`${result.onTime} of ${result.total}`} tone={result.onTime === result.total ? 'good' : 'ok'} sub={`${Math.round((result.onTime / result.total) * 100)}% of rent paid on or before the due date`} />
+      <Factor title="On-time payments" value={`${result.onTime} of ${result.total}`} tone={result.onTime / result.total >= 0.9 ? 'good' : 'ok'} sub={`${Math.round((result.onTime / result.total) * 100)}% of rent paid on or before the due date`} />
       <Factor title="Current streak" value={`${result.streak} months`} tone={result.streak >= 6 ? 'good' : 'ok'} sub="Each on-time month adds a little, up to 12" />
       <Factor
         title="Late payments"
@@ -107,13 +108,15 @@ function Factor({ title, value, sub, tone, meter }: { title: string; value: stri
   );
 }
 
-/** Property and Host, rated separately (no blended star average). */
+const REVIEWERS = ['/figma/avatar-carlos.webp', '/figma/avatar-anna-lee.webp', '/figma/avatar-mary-joy.webp'];
+
+/** `Trust / Dual Rating` — Property and Host, rated separately (no blended star average). */
 export function DualRating({ listing }: { listing: Listing }) {
   const r = ratingsFor(listing);
   const [open, setOpen] = useState<null | 'property' | 'host'>(null);
   const cols = [
-    { key: 'property' as const, label: 'Property', icon: <img src="/figma/icon-home.svg" width={24} height={24} alt="" />, ...r.property },
-    { key: 'host' as const, label: listing.landlord.name.split(' ')[0], icon: <img className="dual__avatar" src={listing.landlord.avatar} width={24} height={24} alt="" />, ...r.host },
+    { key: 'property' as const, label: 'Property', icon: <MapPin size={28} strokeWidth={2} color="#1e1e1e" aria-hidden />, ...r.property },
+    { key: 'host' as const, label: 'Host', icon: <img className="dual__avatar" src={listing.landlord.avatar} width={28} height={28} alt="" />, ...r.host },
   ];
   return (
     <div className="dual">
@@ -123,12 +126,25 @@ export function DualRating({ listing }: { listing: Listing }) {
             <span className="dual__who">
               {c.icon}
               <span className="dual__label">{c.label}</span>
+              {c.key === 'property' && c.score >= 4.8 && (
+                <span className="dual__laurel" aria-hidden>
+                  <img src="/figma/laurel-left.svg" width={13} height={24} alt="" />
+                  <img src="/figma/laurel-right.svg" width={13} height={24} alt="" />
+                </span>
+              )}
             </span>
             <span className="dual__score">
               {c.score.toFixed(2)}
               <img src="/figma/icon-star-yellow-12.svg" width={16} height={16} alt="" />
             </span>
-            <span className="dual__hint">{c.reviews} reviews</span>
+            <span className="dual__hint">
+              {c.reviews} Reviews
+              <span className="dual__faces" aria-hidden>
+                {REVIEWERS.map((src) => (
+                  <img key={src} src={src} width={16} height={16} alt="" />
+                ))}
+              </span>
+            </span>
           </button>
         ))}
       </div>
@@ -152,12 +168,13 @@ export function DualRating({ listing }: { listing: Listing }) {
   );
 }
 
-/** Required cost fields, shown on the listing before anyone has to ask in chat. */
+/** `Cost / Breakdown Row` × n. Required cost fields, shown on the listing before anyone has to ask in chat. */
 export function CostBreakdown({ listing }: { listing: Listing }) {
   const c = costsFor(listing);
   return (
     <div className="costs">
       <div className="costs__group">
+        <p className="costs__head">Monthly, all-in</p>
         {c.lines.map((l) => (
           <div key={l.k} className="costs__row">
             <span>{l.k}</span>
@@ -165,22 +182,23 @@ export function CostBreakdown({ listing }: { listing: Listing }) {
           </div>
         ))}
         <div className="costs__row costs__row--total">
-          <span>Monthly, all-in</span>
+          <span>Total per month</span>
           <b>{peso(c.monthly)}</b>
         </div>
       </div>
       <div className="costs__group">
+        <p className="costs__head">Due upfront</p>
         {c.upfront.map((l) => (
           <div key={l.k} className="costs__row">
             <span>
               {l.k}
-              {l.note && <small> · {l.note}</small>}
+              {l.note && ` · ${l.note.toLowerCase()}`}
             </span>
             <span>{peso(l.v)}</span>
           </div>
         ))}
         <div className="costs__row costs__row--total">
-          <span>Due at move-in</span>
+          <span>Total upfront</span>
           <b>{peso(c.moveIn)}</b>
         </div>
       </div>
@@ -202,9 +220,7 @@ export function ScoreDetails() {
     <Screen indicator="grey">
       <div className="scroll inbox trust">
         <div className="inbox__back">
-          <motion.button type="button" className="round-icon" onClick={nav.back} whileTap={{ scale: 0.9 }} aria-label="Back">
-            <img src="/figma/icon-arrow-left.svg" width={24} height={24} alt="" />
-          </motion.button>
+          <BackButton onClick={nav.back} />
         </div>
         <Header title="Reliability Score" sub="Only landlords you apply to can see this" />
         <div className="trust__hero">
@@ -222,15 +238,15 @@ export function ScoreDetails() {
         {history.length > 0 && (
           <>
             <h2 className="trust__h2">What changed</h2>
-            <div className="timeline">
+            <div className="score-log">
               {history.map((e, i) => (
-                <motion.div key={e.month} className="timeline__row" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.1 + i * 0.05 }}>
-                  <span className={`timeline__delta ${e.delta > 0 ? 'is-up' : e.delta < 0 ? 'is-down' : ''}`}>{e.delta > 0 ? `+${e.delta}` : e.delta || '·'}</span>
-                  <span className="timeline__text">
+                <motion.div key={e.month} className="score-log__row" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.1 + i * 0.05 }}>
+                  <span className={`score-log__delta ${e.delta > 0 ? 'is-up' : e.delta < 0 ? 'is-down' : ''}`}>{e.delta > 0 ? `+${e.delta}` : e.delta || '·'}</span>
+                  <span className="score-log__text">
                     <b>{e.month}</b>
                     <small>{e.reason}</small>
                   </span>
-                  <span className="timeline__score">{e.score}</span>
+                  <span className="score-log__score">{e.score}</span>
                 </motion.div>
               ))}
             </div>
@@ -258,7 +274,41 @@ export function ScoreDetails() {
 const PROPERTY_Q = ['Matched the listing', 'Condition', 'Cleanliness'];
 const HOST_Q = ['Responsiveness', 'Repairs', 'Fairness'];
 
-function Stars({ value, onChange, label }: { value: number; onChange: (n: number) => void; label: string }) {
+/** `Trust / Double-blind Banner` */
+function BlindBanner({ sent, host }: { sent: boolean; host: string }) {
+  return (
+    <div className={`blind ${sent ? 'blind--sent' : ''}`} role="status">
+      <b>{sent ? `✓ Sent. Waiting on ${host}` : '🔒 Both reviews unlock together'}</b>
+      <p>
+        {sent
+          ? 'Both reviews go public when they rate you, or on Sept 27, whichever comes first.'
+          : 'Your host can’t see your rating until they rate you too, or 14 days pass. No revenge reviews.'}
+      </p>
+    </div>
+  );
+}
+
+/** `Trust / Rating Row` */
+function RatingRow({ label, value, onChange, locked }: { label: string; value: number; onChange: (n: number) => void; locked: boolean }) {
+  return (
+    <div className="rate-row">
+      <span>{label}</span>
+      <Stars label={label} value={value} onChange={onChange} locked={locked} />
+    </div>
+  );
+}
+
+function Stars({ value, onChange, label, locked }: { value: number; onChange: (n: number) => void; label: string; locked: boolean }) {
+  if (locked)
+    return (
+      <div className="stars" role="img" aria-label={`${value} of 5 stars`}>
+        {[1, 2, 3, 4, 5].map((n) => (
+          <span key={n} className={n <= value ? 'is-on' : ''}>
+            ★
+          </span>
+        ))}
+      </div>
+    );
   return (
     <div className="stars" role="radiogroup" aria-label={label}>
       {[1, 2, 3, 4, 5].map((n) => (
@@ -275,7 +325,7 @@ export function RateStay() {
   const { state, update } = useStore();
   const l = listingById(state.application.listingId);
   const host = l.landlord.name.split(' ')[0];
-  const { property, host: hostR, submitted } = state.review;
+  const { property, host: hostR, submitted, comment = '' } = state.review;
   const set = (group: 'property' | 'host', k: string, v: number) => update((s) => ({ ...s, review: { ...s.review, [group]: { ...s.review[group], [k]: v } } }));
   const done = PROPERTY_Q.every((q) => property[q]) && HOST_Q.every((q) => hostR[q]);
 
@@ -283,57 +333,42 @@ export function RateStay() {
     <Screen indicator="grey">
       <div className="scroll inbox trust">
         <div className="inbox__back">
-          <motion.button type="button" className="round-icon" onClick={nav.back} whileTap={{ scale: 0.9 }} aria-label="Back">
-            <img src="/figma/icon-arrow-left.svg" width={24} height={24} alt="" />
-          </motion.button>
+          <BackButton onClick={nav.back} />
         </div>
         <Header title="Rate your stay" sub={l.title} />
-        <div className="blind">
-          <b>Double-blind</b>
-          <p>
-            Reviews publish when you and {host} have both submitted, or after 14 days. Neither of you sees the other’s first.
-          </p>
-        </div>
+        <BlindBanner sent={submitted} host={host} />
 
-        <AnimatePresence mode="wait">
+        <div className="rate-card">
+          <p className="rate-card__head">The place</p>
+          <p className="rate-card__hint">Rated separately from your host</p>
+          {PROPERTY_Q.map((q) => (
+            <RatingRow key={q} label={q} value={property[q] ?? 0} locked={submitted} onChange={(v) => set('property', q, v)} />
+          ))}
+        </div>
+        <div className="rate-card">
+          <p className="rate-card__head">Your host</p>
+          <p className="rate-card__hint">{host} · how they treated you</p>
+          {HOST_Q.map((q) => (
+            <RatingRow key={q} label={q} value={hostR[q] ?? 0} locked={submitted} onChange={(v) => set('host', q, v)} />
+          ))}
+        </div>
+        {(!submitted || comment) && (
+          <div className="rate-comment">
+            <CommentField label="Anything future tenants should know? (optional)" value={comment} readOnly={submitted} onChange={(v) => update((s) => ({ ...s, review: { ...s.review, comment: v } }))} />
+          </div>
+        )}
+        <div className="trust__cta">
           {submitted ? (
-            <motion.div key="sent" className="rate-done" initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }}>
-              <p className="t-h3">Thanks, sealed until {host} submits</p>
-              <p className="t-b2 c-grey">Your property and host ratings are stored separately. They’ll publish together on Sept 27 at the latest.</p>
-              <Button variant="secondary" className="btn--outline-light" onClick={() => update((s) => ({ ...s, review: { property: {}, host: {}, submitted: false } }))}>
-                Reset demo review
-              </Button>
-            </motion.div>
+            <>
+              <Button onClick={nav.back}>Back to my stays</Button>
+              <TextAction onClick={() => update((s) => ({ ...s, review: { property: {}, host: {}, submitted: false } }))}>Reset demo review</TextAction>
+            </>
           ) : (
-            <motion.div key="form" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-              <div className="rate-card">
-                <p className="rate-card__head">The property</p>
-                <p className="rate-card__hint">Was the place what the listing promised?</p>
-                {PROPERTY_Q.map((q) => (
-                  <div key={q} className="rate-row">
-                    <span>{q}</span>
-                    <Stars label={q} value={property[q] ?? 0} onChange={(v) => set('property', q, v)} />
-                  </div>
-                ))}
-              </div>
-              <div className="rate-card">
-                <p className="rate-card__head">The host · {host}</p>
-                <p className="rate-card__hint">How was {host} to rent from? This won’t lower the property’s rating.</p>
-                {HOST_Q.map((q) => (
-                  <div key={q} className="rate-row">
-                    <span>{q}</span>
-                    <Stars label={q} value={hostR[q] ?? 0} onChange={(v) => set('host', q, v)} />
-                  </div>
-                ))}
-              </div>
-              <div className="trust__cta">
-                <Button disabled={!done} onClick={() => update((s) => ({ ...s, review: { ...s.review, submitted: true } }))}>
-                  {done ? 'Submit sealed review' : 'Rate all six to submit'}
-                </Button>
-              </div>
-            </motion.div>
+            <Button disabled={!done} onClick={() => update((s) => ({ ...s, review: { ...s.review, submitted: true } }))}>
+              {done ? 'Submit both ratings' : 'Rate all six to submit'}
+            </Button>
           )}
-        </AnimatePresence>
+        </div>
       </div>
     </Screen>
   );

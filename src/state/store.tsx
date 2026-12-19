@@ -109,7 +109,7 @@ export type AppState = {
   };
   favorites: string[];
   /** Rate-your-stay draft: property and host are rated separately, published double-blind. */
-  review: { property: Record<string, number>; host: Record<string, number>; submitted: boolean };
+  review: { property: Record<string, number>; host: Record<string, number>; submitted: boolean; comment?: string };
   filters: { moveIn: string | null; verifiedOnly: boolean; types: string[]; amenities: string[]; price: [number, number] };
   conversation: ChatMessage[];
   draft: ListingDraft;

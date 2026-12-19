@@ -859,13 +859,13 @@ export function ReviewApplicant() {
               <p className="applying__row">
                 <span className="t-b2-medium">{peso(rent)}/month</span>
                 <img src="/figma/dot-grey-4.svg" width={4} height={4} alt="" />
-                <span className="t-b2 c-grey">Good for 6 people</span>
+                <span className="t-b2 c-grey">Up to 6 occupants</span>
               </p>
             </div>
             <p className="applying__row applying__row--small">
-              Water &amp; Electricity free
+              Utilities incl.
               <img src="/figma/dot-grey-4.svg" width={4} height={4} alt="" />
-              Property 4.86 · Host 4.95
+              Place 4.86 · Host 4.95
             </p>
           </div>
         </div>

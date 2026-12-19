@@ -464,7 +464,10 @@ export function ViewListing() {
             <SwipeGallery images={gallery} width={440} page={page} onPage={setPage} />
           </motion.div>
           <div className="vl__hero-tags">
-            <span className="glass-tag">{listing.location.split(' in ')[0]}</span>
+            <span className="vl__hero-left">
+              <span className="glass-tag">{listing.location.split(' in ')[0]}</span>
+              {listing.status && <span className="vl__avail">● {listing.status}</span>}
+            </span>
             <span className="glass-tag">
               {isHero && page >= gallery.length / 2 ? 20 - (gallery.length - 1 - page) : page + 1} / {isHero ? 20 : gallery.length}
             </span>
@@ -475,7 +478,6 @@ export function ViewListing() {
           <motion.div className="vl__intro" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: spring, delay: 0.15 }}>
             <h1 className="vl__title">{isHero ? 'Cozy Loft in Uptown Center, Manila' : listing.title}</h1>
             <div className="vl__sub">
-              {listing.status && <span className="vl__avail">● {listing.status}</span>}
               <p className="t-b1-semibold">{listing.location}</p>
               <p className="vl__beds">
                 {isHero ? '4 Double Beds' : '2 Double Beds'}

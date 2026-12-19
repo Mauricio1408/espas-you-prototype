@@ -266,6 +266,20 @@ export function PhoneField({ label = 'Contact No.', value, onChange, error }: { 
   );
 }
 
+/** `Navigation / Back Button` — 40px round back button for pushed screens. */
+export function BackButton({ onClick }: { onClick: () => void }) {
+  return (
+    <motion.button type="button" className="round-icon" onClick={onClick} whileTap={{ scale: 0.9 }} aria-label="Back">
+      <img src="/figma/icon-arrow-left.svg" width={24} height={24} alt="" />
+    </motion.button>
+  );
+}
+
+/** `Input / Comment Field` — optional multi-line comment. */
+export function CommentField({ label, value, onChange, readOnly }: { label: string; value: string; onChange?: (v: string) => void; readOnly?: boolean }) {
+  return <textarea className="comment-field" aria-label={label} placeholder={label} value={value} maxLength={300} readOnly={readOnly} onChange={(e) => onChange?.(e.target.value)} />;
+}
+
 /** Quiet text action under a primary CTA — the onboarding "Back" / "Skip" style. */
 export function TextAction({ children, onClick }: { children: ReactNode; onClick?: () => void }) {
   return (

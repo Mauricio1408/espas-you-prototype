@@ -440,7 +440,7 @@
 .end__stack {
   position: absolute;
   left: 0;
-  top: 206px;
+  top: 172px; /* Figma y 232, minus the 60px status bar */
 }
 .end__brand {
   position: absolute;
