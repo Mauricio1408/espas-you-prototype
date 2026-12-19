@@ -129,6 +129,12 @@
   white-space: nowrap;
 }
 
+/* Words instead of a number ("Building history"): chip-sized so it fits beside the chip. */
+.tstack__pill--text {
+  padding: 7.5px 10.5px;
+  font: 700 12.5px/1 var(--font-body);
+}
+
 .tstack__pill-label {
   font: 700 9.6px/1 var(--font-body);
   letter-spacing: 0.08em;

@@ -339,6 +339,11 @@
   background: var(--surface-default);
   border-bottom: 1px solid var(--stroke);
 }
+.chat__who {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
 .chat {
   position: absolute;
   inset: 70px 0 0;

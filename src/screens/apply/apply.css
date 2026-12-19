@@ -108,8 +108,7 @@
 }
 .applying__title {
   white-space: nowrap;
-  overflow: clip;
-  overflow-clip-margin: 6px; /* keep descenders on the cap-trimmed line */
+  overflow: hidden;
   text-overflow: ellipsis;
 }
 .applying__row {

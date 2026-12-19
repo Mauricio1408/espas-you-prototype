@@ -274,3 +274,17 @@ h4 {
 .c-white {
   color: var(--text-white);
 }
+
+/* Cap-trimmed lines that truncate: room for ascenders and descenders without moving the layout. */
+.applying__title,
+.lrow__title,
+.thread__prop,
+.thread__snippet,
+.app-row__addr,
+.lcard__meta,
+.score__name .t-h2,
+.tstack__title,
+.vl__bar p {
+  padding-block: 3px 6px;
+  margin-block: -3px -6px;
+}

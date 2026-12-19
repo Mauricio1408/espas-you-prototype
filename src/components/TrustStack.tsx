@@ -126,7 +126,7 @@ export function TrustStack({
                     {card.chip.tone === 'green' && <span className="tstack__dot" />}
                     {card.chip.label}
                   </span>
-                  <span className="tstack__pill">
+                  <span className={card.pill.label ? 'tstack__pill' : 'tstack__pill tstack__pill--text'}>
                     {card.pill.label && <span className="tstack__pill-label">{card.pill.label}</span>}
                     {card.pill.value}
                   </span>

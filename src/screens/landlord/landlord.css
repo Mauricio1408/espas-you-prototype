@@ -306,8 +306,6 @@
   font: 400 12px/1 var(--font-body);
   color: var(--text-grey);
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .app-row__right {
   display: flex;
@@ -979,8 +977,9 @@
   padding: 16px 20px;
 }
 .ldash__input {
-  height: 15px;
-  line-height: 15px; /* the cap-trimmed H-4 title box */
+  height: 25px;
+  line-height: 25px;
+  margin-block: -5px; /* takes 15px, the cap-trimmed H-4 title box, without cutting descenders */
 }
 .llcard .lcard__image {
   height: 180px;

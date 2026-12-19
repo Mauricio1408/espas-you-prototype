@@ -388,7 +388,7 @@ export function ChatThread() {
         <span className="thread__avatar">
           <img src={avatar} alt="" />
         </span>
-        <div>
+        <div className="chat__who">
           <p className="t-b1-semibold">{name}</p>
           <p className="t-b3 c-grey">{name === 'Juan Dela Cruz' ? 'Applicant · Cozy Loft in Uptown Center' : `${t.property} · usually replies within a day`}</p>
         </div>
