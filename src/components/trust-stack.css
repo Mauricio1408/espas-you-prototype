@@ -1,11 +1,11 @@
 /*
- * Trust Stack, built from Figma "Trust Stack · End of Onboarding"
- * (tenant 3214:1183, landlord 3218:1012). Figma values × 0.867 (a 467px Figma card = 405px here).
+ * Trust Stack, built from Figma "Trust Stack" (tenant 3214:1183,
+ * landlord 3218:1012) at the size it has on the Reliability Popup (3264:10709).
  */
 .tstack {
   position: relative;
   width: 100%;
-  height: 279px;
+  height: 276px;
 }
 
 .tstack .sr-only {
@@ -29,25 +29,25 @@
 
 .tstack__card {
   grid-area: 1 / 1;
-  width: 405px;
-  height: 140px;
+  width: 400px;
+  height: 138px;
   box-sizing: border-box;
   display: flex;
   align-items: center;
   gap: 14px;
   padding: 15px 20px;
-  border-radius: 31px;
+  border-radius: 30px;
   background: rgba(255, 255, 255, 0.84);
   border: 1px solid rgba(255, 255, 255, 0.58);
-  backdrop-filter: blur(34px);
-  -webkit-backdrop-filter: blur(34px);
+  backdrop-filter: blur(17px);
+  -webkit-backdrop-filter: blur(17px);
   box-shadow: 0 0 53px rgba(105, 8, 6, 0.4);
   will-change: transform;
 }
 
 .tstack__thumb {
-  width: 92px;
-  height: 92px;
+  width: 91px;
+  height: 91px;
   object-fit: cover;
   flex: none;
   background: var(--neutral-300);
@@ -75,7 +75,7 @@
 
 .tstack__title {
   margin: 0;
-  font: 600 25px/1 var(--font-display);
+  font: 600 24.6px/1 var(--font-display);
   color: var(--text-black);
   max-width: 100%;
   overflow: hidden;
@@ -92,7 +92,7 @@
 .tstack__chip {
   padding: 7.5px 10.5px;
   border-radius: var(--radius-full);
-  font: 700 12.5px/1 var(--font-body);
+  font: 700 12.3px/1 var(--font-body);
   white-space: nowrap;
 }
 
@@ -123,7 +123,7 @@
   padding: 6px 11px;
   border-radius: var(--radius-full);
   background: linear-gradient(110deg, var(--red-300), var(--red-200) 62%, #e56d1f);
-  font: 700 17.25px/1 var(--font-display);
+  font: 700 17px/1 var(--font-display);
   color: var(--text-white);
   box-shadow: 0 5.75px 15.3px rgba(186, 14, 10, 0.2);
   white-space: nowrap;
@@ -132,11 +132,11 @@
 /* Words instead of a number ("Building history"): chip-sized so it fits beside the chip. */
 .tstack__pill--text {
   padding: 7.5px 10.5px;
-  font: 700 12.5px/1 var(--font-body);
+  font: 700 12.3px/1 var(--font-body);
 }
 
 .tstack__pill-label {
-  font: 700 9.6px/1 var(--font-body);
+  font: 700 9.5px/1 var(--font-body);
   letter-spacing: 0.08em;
   opacity: 0.78;
   text-transform: uppercase;

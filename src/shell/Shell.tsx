@@ -154,7 +154,13 @@ export function Shell() {
             <dd>{scoreLabel(tenantScore)}</dd>
           </div>
         </dl>
-        <p className="panel__hint">Apply as Juan, then switch to the landlord journey to approve him. The decision flows back. Skip linking rent history in onboarding and Shiela sees him as Building history.</p>
+        <p className="panel__hint">Apply as Juan, then switch to the landlord journey to approve him. The decision flows back.</p>
+        <button
+          className="ghost-btn ghost-btn--quiet"
+          onClick={() => update((s) => ({ ...s, tenant: { ...s.tenant, history: s.tenant.history === 'linked' ? 'skipped' : 'linked' } }))}
+        >
+          {state.tenant.history === 'linked' ? 'Show Juan as Building history' : 'Show Juan with his score'}
+        </button>
         <button
           className="ghost-btn ghost-btn--quiet"
           onClick={() => {

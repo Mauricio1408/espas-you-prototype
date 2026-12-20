@@ -292,7 +292,7 @@ export const peso = (n: number) => `₱${n.toLocaleString('en-PH')}`;
 
 export const lifestyleChips = [
   { emoji: '🏢', label: 'Urban' },
-  { emoji: '🚆', label: 'Far from City' },
+  { emoji: '🌳', label: 'Far from City' },
   { emoji: '💸', label: 'Zero Deposit' },
   { emoji: '🐾', label: 'Pet Friendly' },
 ];
@@ -362,10 +362,10 @@ export const landlordListings = [listings.cozyLoft, listings.spaciousLoft, listi
 
 export const preferenceTags = [
   '🚆 Near Transit',
-  '🔇 Quiet',
-  '⛹️ Gym',
+  '🤫 Quiet',
+  '🏋️ Gym',
   '🏙️ City Center',
-  '🏪 Near Supermarket',
+  '🛒 Near Supermarket',
   '💸 Affordable',
   '🌃 Nightlife',
   '🛡️ Security',

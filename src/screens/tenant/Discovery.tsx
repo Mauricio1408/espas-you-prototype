@@ -1,6 +1,7 @@
 import { AnimatePresence, motion, useScroll, useTransform } from 'motion/react';
 import { useMemo, useRef, useState } from 'react';
 import { Screen } from '../../components/Chrome';
+import { Icon3D } from '../../components/Icon3D';
 import { Button, Switch } from '../../components/Controls';
 import { GlassHeart, ListingCard, TenantBottomNav, toast } from '../../components/Feed';
 import { RealMap, screenToLngLat } from '../../components/RealMap';
@@ -50,7 +51,7 @@ export function TenantDashboard() {
               const on = chips.includes(c.label);
               return (
                 <motion.button key={c.label} type="button" className={`toggle-chip ${on ? 'is-on' : ''}`} aria-pressed={on} onClick={() => toggle(c.label)} whileTap={{ scale: 0.94 }}>
-                  <span className="toggle-chip__emoji">{c.emoji}</span>
+                  <Icon3D emoji={c.emoji} />
                   <span>{c.label}</span>
                 </motion.button>
               );
@@ -133,7 +134,8 @@ export function MapView({ initialListing, openFilters = false }: { initialListin
                         whileTap={{ scale: 0.92 }}
                         onClick={() => select(p)}
                       >
-                        {p.emoji} {p.listing ? peso(p.listing.price) : p.label}
+                        <Icon3D emoji={p.emoji} />
+                        {p.listing ? peso(p.listing.price) : p.label}
                       </motion.button>
                     );
                   })}
@@ -270,7 +272,8 @@ const VIBES = ['Near transit', 'City Center', 'Gym', 'Near Supermarket', 'Quiet'
 function ToggleOption({ label, on, onClick }: { label: string; on: boolean; onClick: () => void }) {
   return (
     <motion.button type="button" aria-pressed={on} className={`toggle-option ${on ? 'is-on' : ''}`} onClick={onClick} whileTap={{ scale: 0.95 }}>
-      {emojiFor(label)} {label}
+      <Icon3D emoji={emojiFor(label)} />
+      {label}
     </motion.button>
   );
 }
@@ -309,7 +312,8 @@ function FilterSheet({ open, onClose, onApply }: { open: boolean; onClose: () =>
                     <button key={t} type="button" role="tab" aria-selected={on} className={`seg-control__opt ${on ? 'is-on' : ''}`} onClick={() => setLater(i === 1)}>
                       {on && <motion.span layoutId="seg-control" className="seg-control__thumb" transition={{ type: 'spring', stiffness: 500, damping: 36 }} />}
                       <span className="seg-control__label">
-                        {emojiFor(t)} {t}
+                        <Icon3D emoji={emojiFor(t)} />
+                        {t}
                       </span>
                     </button>
                   );
@@ -401,7 +405,7 @@ function Amenity({ item }: { item: string }) {
   return (
     <>
       <span className="amenity__emoji" aria-hidden>
-        {emoji}
+        <Icon3D emoji={emoji} />
       </span>
       {rest.join(' ')}
     </>

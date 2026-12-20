@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Screen } from '../../components/Chrome';
+import { Icon3D } from '../../components/Icon3D';
 import { Button, PhoneField, ProgressBar, TextAction, TitleBlock } from '../../components/Controls';
 import { toast } from '../../components/Feed';
 import { SuccessBadge } from '../../components/Success';
@@ -129,7 +130,8 @@ function Affordability({ income, rent }: { income: number; rent: number }) {
         <span className="afford__kicker">Rent affordability</span>
         <AnimatePresence mode="popLayout" initial={false}>
           <motion.span key={tier.key} className="afford__pill" initial={{ scale: 0.7, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.7, opacity: 0 }} transition={{ type: 'spring', stiffness: 500, damping: 28 }}>
-            {tier.emoji} {tier.label}
+            <Icon3D emoji={tier.emoji} />
+            {tier.label}
           </motion.span>
         </AnimatePresence>
       </div>

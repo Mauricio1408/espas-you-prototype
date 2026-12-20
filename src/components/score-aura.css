@@ -1,0 +1,25 @@
+/* Figma "Profile Cards" (3264:11765): pink base, drifting blurred shapes, fine white grain on top. */
+.aura {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 440px;
+  height: 424px;
+  overflow: hidden;
+  background: #ffd6d5;
+}
+.aura::after {
+  position: absolute;
+  inset: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='212'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 2.4 0 0 0 -.7'/%3E%3C/filter%3E%3Crect width='220' height='212' filter='url(%23n)'/%3E%3C/svg%3E");
+  content: '';
+  opacity: 0.2;
+}
+.aura__shape,
+.aura__shape img {
+  position: absolute;
+  will-change: transform;
+}
+.aura__shape img {
+  max-width: none;
+}

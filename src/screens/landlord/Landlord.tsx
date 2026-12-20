@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowLeft, Camera, FileText, Grid, Home, MessageCircle, Truck } from 'react-feather';
 import { Screen } from '../../components/Chrome';
+import { Icon3D, IconLabel } from '../../components/Icon3D';
 import { BackLink, Button, PhoneField, PrimaryWithSkip, ProgressBar, RadioCard, TitleBlock } from '../../components/Controls';
 import { ratingShort, toast } from '../../components/Feed';
 import { Overlay } from '../../components/Inputs';
@@ -133,7 +134,8 @@ export function LandlordEmergency() {
               return (
                 <motion.button key={r} type="button" role="radio" aria-checked={on} className={`pref-chip ${on ? 'is-on' : ''}`} onClick={() => setRelation(r)} whileTap={{ scale: 0.94 }}>
                   <span>
-                    {emojiFor(r)} {r}
+                    <Icon3D emoji={emojiFor(r)} />
+                    {r}
                   </span>
                   <motion.img src={on ? '/figma/icon-x-white.svg' : '/figma/icon-plus.svg'} key={on ? 'x' : 'plus'} width={24} height={24} alt="" initial={{ rotate: -90, opacity: 0 }} animate={{ rotate: 0, opacity: 1 }} transition={{ duration: 0.25, ease: spring }} />
                 </motion.button>
@@ -320,15 +322,11 @@ export function LandlordNotifications() {
 export function TrustedTenants() {
   return (
     <ReliabilityScore
-      person={{ name: 'Shiela Mae Smith', title: 'Verified Landlord', avatar: '/figma/landlord-shiela.webp', badge: 4.95, decimals: 2, fill: true, badgeLabel: 'Host ★' }}
+      role="landlord"
       title="Peace of mind with every tenant"
       body="See each applicant’s payment record, income and documents on one screen. The score is one input. You make the call."
       cta="List my property"
-      titleWeight="semibold"
-      indicator="grey"
-      backAt={[32, 38]}
-      layout="landlord"
-      onCta={(nav) => nav.push('landlordEndOfOnboarding')}
+      next="landlordEndOfOnboarding"
     />
   );
 }
@@ -403,7 +401,7 @@ export function LandlordDashboard() {
               ['📩', 'New Applications'],
             ].map(([e, l]) => (
               <motion.button key={l} type="button" className={`toggle-chip ${filter === l ? 'is-on' : ''}`} onClick={() => setFilter(l)} whileTap={{ scale: 0.94 }}>
-                <span className="toggle-chip__emoji">{e}</span>
+                <Icon3D emoji={e} />
                 <span>{l}</span>
                 {l === 'New Applications' && juanNew && <span className="chip-dot" />}
               </motion.button>
@@ -627,7 +625,7 @@ export function LandlordListings() {
                 <div className="llist__img">
                   <img src={d.photos[0] ?? '/figma/listing-hero.webp'} alt="" style={{ filter: 'grayscale(0.4)' }} />
                   <span className="verified-glass">
-                    <span>✏️ Draft</span>
+                    <span><IconLabel text="✏️ Draft" /></span>
                   </span>
                   <span className="glass-btn llcard__more">•••</span>
                 </div>
@@ -668,9 +666,9 @@ export function LandlordListings() {
                     <img src={l.id === 'cozy-loft' ? '/figma/listing-hero.webp' : l.image} alt="" loading="lazy" />
                     <span className="verified-glass">
                       {isNew ? (
-                        <span>✨ Just published</span>
+                        <span><IconLabel text="✨ Just published" /></span>
                       ) : occ ? (
-                        <span>🔑 Tenant since Mar</span>
+                        <span><IconLabel text="🔑 Tenant since Mar" /></span>
                       ) : (
                         <>
                           <img src={juan.avatar} width={20} height={20} alt="" />

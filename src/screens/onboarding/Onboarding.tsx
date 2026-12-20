@@ -1,8 +1,10 @@
 import { AnimatePresence, motion, useAnimationControls } from 'motion/react';
 import { useState, type ReactNode } from 'react';
 import { Screen, type Indicator } from '../../components/Chrome';
+import { Icon3D, IconLabel } from '../../components/Icon3D';
 import { BackLink, Button, PrimaryWithSkip, ProgressBar, RadioCard, TitleBlock } from '../../components/Controls';
-import { CountUp, DateField, Dropdown, RangeSlider, SystemAlert } from '../../components/Inputs';
+import { DateField, Dropdown, RangeSlider, SystemAlert } from '../../components/Inputs';
+import { ScoreAura } from '../../components/ScoreAura';
 import { juan, landlords, listings, preferenceTags } from '../../data/mock';
 import { TrustStack, type TrustCard } from '../../components/TrustStack';
 import { useNav, useParams } from '../../nav/Navigator';
@@ -137,7 +139,9 @@ export function TenantLocation() {
         {located && (
           <motion.div className="located" initial={{ opacity: 0, y: 20, scale: 0.9 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 400, damping: 26 }}>
             <span className="located__pulse" />
-            <span className="located__pin">📍</span>
+            <span className="located__pin">
+              <Icon3D emoji="📍" />
+            </span>
             <span className="t-b1-semibold">Manila City, Philippines</span>
           </motion.div>
         )}
@@ -229,7 +233,9 @@ export function TenantPreferences() {
                 transition={{ delay: 0.15 + i * 0.035, duration: 0.4, ease: spring }}
                 whileTap={{ scale: 0.94 }}
               >
-                <span>{t}</span>
+                <span>
+                  <IconLabel text={t} />
+                </span>
                 <motion.img
                   src={on ? '/figma/icon-x-white.svg' : '/figma/icon-plus.svg'}
                   key={on ? 'x' : 'plus'}
@@ -315,145 +321,7 @@ export function TenantNotifications() {
 /* Reliability Score — the differentiator                              */
 /* ------------------------------------------------------------------ */
 
-type Person = { name: string; title: string; avatar: string; badge: number; decimals?: number; fill?: boolean; badgeLabel?: string; building?: boolean };
-
-const JUAN: Person = { name: juan.name, title: 'Tenant', avatar: '/figma/juan-portrait.webp', badge: juan.score };
-
-type ScoreProps = {
-  /** Figma: tenant title is Title/T3/Bold, Trusted Tenants is Title/T3/SemiBold. */
-  titleWeight?: 'bold' | 'semibold';
-  indicator?: Indicator;
-  /** Figma: tenant Reliability Score has no Back link; Trusted Tenants does. */
-  backAt?: [number, number];
-  /** Trusted Tenants (landlord) uses a taller header, no status bar and lower content. */
-  layout?: 'tenant' | 'landlord';
-  person?: Person;
-  title?: string;
-  body?: string;
-  cta?: string;
-  onCta?: (nav: ReturnType<typeof useNav<ScreenId>>) => void;
-  /** Quiet text action under the CTA. */
-  secondary?: { label: string; onClick: (nav: ReturnType<typeof useNav<ScreenId>>) => void };
-};
-
-export function ReliabilityScore({
-  person = JUAN,
-  title = 'Your Tenant Reliability Score',
-  body = 'Stand out to top landlords and secure your ideal space faster. Your score is built on your on-time payments and verified reviews. This gives you a competitive edge when applying.',
-  cta = 'Continue',
-  onCta = (nav) => nav.push('endOfOnboarding'),
-  titleWeight = 'bold',
-  indicator = 'dark',
-  backAt,
-  layout = 'tenant',
-  secondary,
-}: ScoreProps) {
-  const nav = useNav<ScreenId>();
-  return (
-    <Screen
-      tone="light"
-      indicator={indicator}
-      className={`score--${layout}`}
-      hideStatusBar={layout === 'landlord'}
-      backdrop={
-        <motion.div className="score__gradient" aria-hidden initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6 }}>
-          <img className="score__gradient-image" src={`/figma/reliability-header-${layout}.webp`} width={440} height={layout === 'landlord' ? 424 : 350} alt="" />
-        </motion.div>
-      }
-    >
-      {backAt && (
-        <div className="score__back" style={backStyle(backAt)}>
-          <BackLink onClick={nav.back} tone={layout === 'landlord' ? 'dark' : 'light'} />
-        </div>
-      )}
-      <div className="score__profile">
-        <div className="score__avatar-wrap">
-          <motion.div className="score__avatar" initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 260, damping: 20, delay: 0.1 }}>
-            <img src={person.avatar} alt={person.name} />
-          </motion.div>
-        </div>
-        <motion.div className="score__name" {...rise(0.3)}>
-          <p className="t-h2">{person.name}</p>
-          <div className="score__details">
-            <p className="score__role">{person.title}</p>
-            <AnimatePresence mode="wait" initial={false}>
-              {person.building ? (
-                <motion.div key="building" className="score__badge score__badge--building" initial={{ scale: 0.7, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.7, opacity: 0 }} transition={{ type: 'spring', stiffness: 420, damping: 20, delay: 0.45 }}>
-                  Building history
-                </motion.div>
-              ) : (
-                <motion.div key="score" className="score__badge" initial={{ scale: 0.7, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.7, opacity: 0 }} transition={{ type: 'spring', stiffness: 420, damping: 20, delay: 0.2 }}>
-                  <span className="score__badge-label">{person.badgeLabel ?? 'Score'}</span>
-                  <CountUp to={person.badge} delay={0.3} duration={1.1} format={(n) => n.toFixed(person.decimals ?? 0)} />
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
-        </motion.div>
-      </div>
-      <div className="score__stack">
-        <motion.div className="score__copy" {...rise(0.35)}>
-          <h1 className={`score__title score__title--${titleWeight}`}>{title}</h1>
-          <p className="t-h4-regular c-grey">{body}</p>
-        </motion.div>
-        <motion.div {...rise(0.45)} style={{ width: '100%' }}>
-          {secondary ? (
-            <PrimaryWithSkip label={cta} onPrimary={() => onCta(nav)} skipLabel={secondary.label} onSkip={() => secondary.onClick(nav)} />
-          ) : (
-            <Button onClick={() => onCta(nav)}>{cta}</Button>
-          )}
-        </motion.div>
-      </div>
-    </Screen>
-  );
-}
-
-/**
- * Tenant reveal. A new account has no rent history, so it starts in the
- * Building history state (no number). Linking past receipts turns the ledger
- * into a score; skipping keeps Building history everywhere, landlord side too.
- */
-export function TenantReliabilityScore() {
-  const { update } = useStore();
-  const [linked, setLinked] = useState(false);
-  const setHistory = (h: 'linked' | 'skipped') => update((s) => ({ ...s, tenant: { ...s.tenant, history: h } }));
-  if (!linked) {
-    return (
-      <ReliabilityScore
-        person={{ ...JUAN, building: true }}
-        title="Your score starts here"
-        body="Link past rent receipts to turn on-time payments into a score landlords trust. New to renting? Landlords see Building history, never a low number."
-        cta="Link my rent history"
-        onCta={() => {
-          setHistory('linked');
-          setLinked(true);
-        }}
-        secondary={{
-          label: 'Skip for now',
-          onClick: (nav) => {
-            setHistory('skipped');
-            nav.push('endOfOnboarding');
-          },
-        }}
-      />
-    );
-  }
-  return (
-    <ReliabilityScore
-      person={JUAN}
-      title="You’re off to a strong start"
-      body="86 out of 100 from 14 months of rent. Your one late payment, in Nov 2025, is already fading. Only landlords you apply to can see this."
-      cta="Continue"
-      secondary={{ label: 'See what’s in my score', onClick: (nav) => nav.push('scoreDetails') }}
-    />
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/* End of Onboarding                                                   */
-/* ------------------------------------------------------------------ */
-
-/** Juan's card follows his live score: a number once history is linked, Building history if he skipped. */
+/** Juan's card follows his live score: a number, or Building history when there is no rent on record. */
 const youCard = (r: ScoreResult): TrustCard => ({
   id: 'juan', title: juan.name, thumb: '/figma/juan-portrait.webp', shape: 'person',
   chip: { label: 'Verified Tenant', tone: 'red' },
@@ -462,45 +330,83 @@ const youCard = (r: ScoreResult): TrustCard => ({
 const hostCard = (title: string): TrustCard => ({ id: 'shiela', title, thumb: '/figma/landlord-shiela.webp', shape: 'person', chip: { label: 'Verified Landlord', tone: 'red' }, pill: { label: 'Host ★', value: landlords.shiela.rating.toFixed(2) } });
 const placeCard = (title: string): TrustCard => ({ id: 'loft', title, thumb: listings.cozyLoft.image, shape: 'place', chip: { label: 'Ready to Move In', tone: 'green' }, pill: { label: 'Rent', value: `₱${(listings.cozyLoft.price / 1000).toFixed(1)}K` } });
 
-const END = {
+/** Tenant sees what the platform promises; the landlord sees their own profile and listing. */
+const STACK = {
   tenant: {
-    order: ['you', 'place', 'host'],
-    /** Tenant sees what the platform promises; the landlord sees their own profile and listing. */
-    titles: { place: 'Places fit for you', host: 'Reliable Landlords' },
+    cards: (r: ScoreResult) => [youCard(r), placeCard('Places fit for you'), hostCard('Reliable Landlords')],
     summary: 'You are a verified tenant. Next up: move-in ready places fit for you, from reliable, verified landlords.',
-    body: 'We’ve tailored your feed based on your lifestyle and budget. Let’s find a space that feels like home.',
-    home: 'tenantDashboard',
   },
   landlord: {
-    order: ['host', 'you', 'place'],
-    titles: { place: 'Cozy Loft in Manila', host: landlords.shiela.name },
+    cards: (r: ScoreResult) => [hostCard(landlords.shiela.name), youCard(r), placeCard('Cozy Loft in Manila')],
     summary: 'You are a verified landlord, matched with verified tenants for a move-in ready listing.',
-    body: 'Your listings now carry the Verified badge. Let’s find tenants you can trust.',
-    home: 'landlordDashboard',
   },
-} as const satisfies Record<'tenant' | 'landlord', { order: readonly ('you' | 'place' | 'host')[]; titles: { place: string; host: string }; summary: string; body: string; home: ScreenId }>;
+};
+
+/** Figma "Final · Reliability Popup C" (3264:10709): the Trust Stack loops over a drifting gradient. */
+export function ReliabilityScore({ role, title, body, cta, next }: { role: 'tenant' | 'landlord'; title: string; body: string; cta: string; next: ScreenId }) {
+  const nav = useNav<ScreenId>();
+  const score = useTenantScore();
+  const { cards, summary } = STACK[role];
+  return (
+    <Screen tone="light" indicator={role === 'landlord' ? 'grey' : 'dark'} className={`score--${role}`} hideStatusBar backdrop={<ScoreAura />}>
+      <div className="score__back">
+        <BackLink onClick={nav.back} tone="light" />
+      </div>
+      <TrustStack className="score__cards" cards={cards(score)} summary={summary} />
+      <div className="score__stack">
+        <motion.div className="score__copy" {...rise(0.35)}>
+          <h1 className="score__title score__title--semibold">{title}</h1>
+          <p className="t-h4-regular c-grey">{body}</p>
+        </motion.div>
+        <motion.div {...rise(0.45)} style={{ width: '100%' }}>
+          <Button onClick={() => nav.push(next)}>{cta}</Button>
+        </motion.div>
+      </div>
+    </Screen>
+  );
+}
+
+export const TenantReliabilityScore = () => (
+  <ReliabilityScore
+    role="tenant"
+    title="Your tenant reliability score"
+    body="A summary of available rental history and reviews. Review the supporting details; a score does not guarantee approval."
+    cta="Continue"
+    next="endOfOnboarding"
+  />
+);
+
+/* ------------------------------------------------------------------ */
+/* End of Onboarding                                                   */
+/* ------------------------------------------------------------------ */
+
+const END = {
+  tenant: { body: "We’ve tailored your feed based on your lifestyle and budget. Let's find a space that feels like home.", home: 'tenantDashboard' },
+  landlord: { body: "Your listings now carry the Verified badge. Let's find tenants you can trust.", home: 'landlordDashboard' },
+} as const satisfies Record<'tenant' | 'landlord', { body: string; home: ScreenId }>;
 
 export function EndOfOnboarding({ role = 'tenant' }: { role?: 'tenant' | 'landlord' }) {
   const nav = useNav<ScreenId>();
-  const end = END[role];
-  const score = useTenantScore();
-  const cards = end.order.map((k) => (k === 'you' ? youCard(score) : k === 'host' ? hostCard(end.titles.host) : placeCard(end.titles.place)));
+  const { body, home } = END[role];
   return (
     <Screen
       background="var(--surface-highlight)"
-      backdrop={<div className="end__hero" aria-hidden />}
+      backdrop={
+        <div className="end__hero" aria-hidden>
+          <motion.img src="/figma/end-house.webp" alt="" initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, ease: spring }} />
+        </div>
+      }
     >
       <motion.div className="end__brand" initial={{ opacity: 0, scale: 0.85 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.7, ease: spring, delay: 0.1 }}>
         <img src="/figma/logo-red-104.svg" width={104.557} height={104.557} alt="" />
         <img src="/figma/wordmark-red.svg" width={139.1} height={25.4} alt="Espas.you" />
       </motion.div>
-      <TrustStack className="end__stack" cards={cards} summary={end.summary} />
       <motion.div className="end__copy" {...rise(0.3)}>
         <h1 className="score__title">You're all set!</h1>
-        <p className="t-h4-regular c-grey">{end.body}</p>
+        <p className="t-h4-regular c-grey">{body}</p>
       </motion.div>
       <motion.div className="end__cta" {...rise(0.4)}>
-        <Button onClick={() => nav.reset([end.home], { transition: 'dissolve' })}>Continue</Button>
+        <Button onClick={() => nav.reset([home], { transition: 'dissolve' })}>Continue</Button>
       </motion.div>
       <Confetti />
     </Screen>

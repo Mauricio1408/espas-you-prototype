@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useState } from 'react';
 import { MapPin } from 'react-feather';
 import { Screen } from '../../components/Chrome';
+import { IconLabel } from '../../components/Icon3D';
 import { BackButton, Button, CommentField, TextAction } from '../../components/Controls';
 import { toast } from '../../components/Feed';
 import { costsFor, listingById, peso, ratingsFor, type Listing } from '../../data/mock';
@@ -278,7 +279,7 @@ const HOST_Q = ['Responsiveness', 'Repairs', 'Fairness'];
 function BlindBanner({ sent, host }: { sent: boolean; host: string }) {
   return (
     <div className={`blind ${sent ? 'blind--sent' : ''}`} role="status">
-      <b>{sent ? `✓ Sent. Waiting on ${host}` : '🔒 Both reviews unlock together'}</b>
+      <b>{sent ? `✓ Sent. Waiting on ${host}` : <IconLabel text="🔒 Both reviews unlock together" />}</b>
       <p>
         {sent
           ? 'Both reviews go public when they rate you, or on Sept 27, whichever comes first.'

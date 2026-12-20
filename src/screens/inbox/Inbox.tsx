@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { ChevronsDown } from 'react-feather';
 import { Screen } from '../../components/Chrome';
+import { Icon3D } from '../../components/Icon3D';
 import { BackButton, Button } from '../../components/Controls';
 import { TenantBottomNav, toast } from '../../components/Feed';
 import { SuccessBadge } from '../../components/Success';
@@ -47,7 +48,8 @@ export function Tabs<T extends string>({ tabs, value, onChange, id }: { tabs: T[
         <button key={t} type="button" role="tab" aria-selected={t === value} className={t === value ? 'is-on' : ''} onClick={() => onChange(t)}>
           {t === value && <motion.span layoutId={`itab-${id}`} className="itabs__thumb" transition={{ type: 'spring', stiffness: 500, damping: 36 }} />}
           <span>
-            {emojiFor(t)} {t}
+            <Icon3D emoji={emojiFor(t)} />
+            {t}
           </span>
         </button>
       ))}

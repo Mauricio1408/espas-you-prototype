@@ -24,15 +24,15 @@ const MOUNT_TRANSITION = {
 } as const;
 
 /**
- * Slots from Figma "Trust Stack · End of Onboarding" (3214:1183 / 3218:1012), at 0.867x:
- * front card centred 8px above the deck middle, backs scaled 0.865 with a 2px blur.
+ * Slots from Figma "Trust Stack" (3214:1183 / 3218:1012) as placed on the Reliability Popup (3264:10709):
+ * front card 8px above the deck middle, backs scaled 0.865 with a light blur.
  * Offsets are card-centre to deck-centre.
  */
-const BACK_SCALE = 371 / 429;
+const BACK_SCALE = 346.17 / 400.29;
 const SLOTS = [
   { animate: { y: -8, scale: 1, opacity: 1, filter: 'blur(0px)' }, zIndex: 3 }, // front
-  { animate: { y: -79, scale: BACK_SCALE, opacity: 1, filter: 'blur(2px)' }, zIndex: 1 }, // top
-  { animate: { y: 80, scale: BACK_SCALE, opacity: 1, filter: 'blur(2px)' }, zIndex: 2 }, // bottom
+  { animate: { y: -78, scale: BACK_SCALE, opacity: 1, filter: 'blur(1px)' }, zIndex: 1 }, // top
+  { animate: { y: 78, scale: BACK_SCALE, opacity: 1, filter: 'blur(1px)' }, zIndex: 2 }, // bottom
 ];
 
 function getSlotStyle(slot: number) {
@@ -89,7 +89,7 @@ export function TrustStack({
       stop();
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
-  }, [count, interval, reducedMotion]);
+  }, [count, interval, reducedMotion, front]); // front: a tap restarts the 2s wait
 
   return (
     <div className={className ? `tstack ${className}` : 'tstack'}>
@@ -97,6 +97,7 @@ export function TrustStack({
       <motion.div
         className="tstack__deck"
         aria-hidden="true"
+        onClick={() => setFront((prev) => (prev + 1) % count)}
         initial={reducedMotion ? false : { opacity: 0, y: 24 }}
         animate={{ opacity: 1, y: 0 }}
         transition={reducedMotion ? { duration: 0 } : MOUNT_TRANSITION}

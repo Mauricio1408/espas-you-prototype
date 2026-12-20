@@ -288,12 +288,13 @@
   color: var(--surface-default);
   font-weight: 500;
 }
-.toggle-chip__emoji {
-  /* Figma's emoji advance is 16px; Windows' Segoe glyph is wider, so pin the box */
-  display: inline-flex;
-  justify-content: center;
-  width: 16px;
-  font-weight: 600;
+.toggle-chip .icon3d,
+.amenity__emoji .icon3d {
+  margin-right: 0;
+}
+.pin.is-inactive .icon3d {
+  filter: grayscale(1);
+  opacity: 0.6;
 }
 
 .dash-section {

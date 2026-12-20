@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useState, type ReactNode } from 'react';
 import { Camera, Minus, Plus, X } from 'react-feather';
 import { Screen } from '../../components/Chrome';
+import { Icon3D } from '../../components/Icon3D';
 import { Button, TitleBlock } from '../../components/Controls';
 import { toast } from '../../components/Feed';
 import { SuccessBadge } from '../../components/Success';
@@ -38,7 +39,8 @@ function Options({ options, value, onChange, grid }: { options: string[]; value:
         const on = value.includes(o);
         return (
           <motion.button key={o} type="button" aria-pressed={on} className={`toggle-option ${on ? 'is-on' : ''}`} whileTap={{ scale: 0.95 }} onClick={() => onChange(on ? value.filter((x) => x !== o) : [...value, o])}>
-            {emojiFor(o)} {o}
+            <Icon3D emoji={emojiFor(o)} />
+            {o}
           </motion.button>
         );
       })}

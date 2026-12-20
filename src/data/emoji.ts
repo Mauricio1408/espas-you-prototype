@@ -1,6 +1,7 @@
 /**
  * One emoji per selectable option, so every toggle across the app reads like the
- * onboarding interest chips. Values stay plain strings — the emoji is display-only.
+ * onboarding interest chips. Values stay plain strings — the emoji is display-only
+ * and Icon3D draws it as a 3D illustration.
  */
 const map: Record<string, string> = {
   // Favorites / applications / messages tabs
@@ -41,7 +42,7 @@ const map: Record<string, string> = {
   // Landlord emergency contact
   Spouse: '💍',
   Parent: '👪',
-  Sibling: '🧑‍🤝‍🧑',
+  Sibling: '👥',
   Friend: '🤝',
 };
 
