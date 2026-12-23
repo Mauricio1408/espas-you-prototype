@@ -115,7 +115,7 @@ export const listings = {
     title: 'Studio with Gym Access',
     location: 'Studio in BGC, Philippines',
     price: 19500,
-    inclusion: 'Gym and Pool Access',
+    inclusion: 'Gym and pool access',
     rating: 4.5,
     reviews: 97,
     image: photos.studioMinimal,
@@ -293,7 +293,7 @@ export const peso = (n: number) => `₱${n.toLocaleString('en-PH')}`;
 export const lifestyleChips = [
   { emoji: '🏢', label: 'Urban' },
   { emoji: '🌳', label: 'Far from City' },
-  { emoji: '💸', label: 'Zero Deposit' },
+  { emoji: '💸', label: 'Zero deposit' },
   { emoji: '🐾', label: 'Pet Friendly' },
 ];
 
@@ -306,9 +306,9 @@ export const feed = [
 
 export const defaultFavorites = ['cozy-loft', 'spacious-3br', 'river-studio'];
 export const savedLabels: Record<string, string> = {
-  'cozy-loft': 'Added last Monday, August 14',
-  'spacious-3br': 'Listed last Friday, April 14',
-  'river-studio': 'Updated yesterday, April 19',
+  'cozy-loft': 'Added August 14',
+  'spacious-3br': 'Listed April 14',
+  'river-studio': 'Updated April 19',
   'spacious-loft': 'Added 2 weeks ago',
   'condo-3br': 'Added 3 weeks ago',
   cottage: 'Added last month',
@@ -337,7 +337,7 @@ export const landlordThreads: Thread[] = [
   { name: 'Sofia Martinez', property: 'Cozy Loft in Uptown Center', snippet: 'Okay, thanks for considering me!', time: 'Oct 27', avatar: '/figma/avatar-ll-msg-sofia.webp' },
 ];
 
-export type ApplicantStatus = 'In Review' | 'Denied' | 'Approved' | 'Pending';
+export type ApplicantStatus = 'Under review' | 'Declined' | 'Approved' | 'Pending';
 export type Applicant = {
   id: string;
   name: string;
@@ -351,8 +351,8 @@ export type Applicant = {
 };
 
 export const applicants: Applicant[] = [
-  { id: 'juan', name: 'Juan Dela Cruz', score: 86, address: 'Bayag, Leon, Iloilo', status: 'In Review', date: 'Sep 11', avatar: avatars.juan },
-  { id: 'sofia', name: 'Sofia Martinez', score: 53, address: '178 Oak Blvd, Unit 5', status: 'Denied', date: 'Oct 27', avatar: avatars.sofia },
+  { id: 'juan', name: 'Juan Dela Cruz', score: 86, address: 'Bayag, Leon, Iloilo', status: 'Under review', date: 'Sep 11', avatar: avatars.juan },
+  { id: 'sofia', name: 'Sofia Martinez', score: 53, address: '178 Oak Blvd, Unit 5', status: 'Declined', date: 'Oct 27', avatar: avatars.sofia },
   { id: 'maryjoy', name: 'Mary Joy Santillan', score: 81, address: '403 Elm St, Apt 12B', status: 'Approved', date: 'Aug 03', avatar: avatars.maryJoy },
   { id: 'bryan', name: 'Bryan Kieth', score: 94, address: '210 Pine Ave, Apt 12', status: 'Pending', date: 'Sep 12', avatar: avatars.bryan },
   { id: 'ella', name: 'Ella Reyes', score: 0, building: true, address: 'First-time renter · Jaro, Iloilo', status: 'Pending', date: 'Sep 13', avatar: avatars.anaReyes },
@@ -361,11 +361,11 @@ export const applicants: Applicant[] = [
 export const landlordListings = [listings.cozyLoft, listings.spaciousLoft, listings.sunny2br, listings.familyApt];
 
 export const preferenceTags = [
-  '🚆 Near Transit',
+  '🚆 Near transit',
   '🤫 Quiet',
   '🏋️ Gym',
-  '🏙️ City Center',
-  '🛒 Near Supermarket',
+  '🏙️ City center',
+  '🛒 Near supermarket',
   '💸 Affordable',
   '🌃 Nightlife',
   '🛡️ Security',
@@ -488,7 +488,7 @@ export const mapPins: MapPin[] = [
 export const lifestyleMatch: Record<string, (l: Listing) => boolean> = {
   Urban: (l) => /Manila|Makati|BGC|Ortigas|Quezon|Pasig/.test(l.location),
   'Far from City': (l) => /Tagaytay|Cavite|Marikina/.test(l.location),
-  'Zero Deposit': (l) => ['2br-apt', 'studio-park', 'downtown-studio', 'city-apt', 'cottage'].includes(l.id),
+  'Zero deposit': (l) => ['2br-apt', 'studio-park', 'downtown-studio', 'city-apt', 'cottage'].includes(l.id),
   'Pet Friendly': (l) => /pet/i.test(l.inclusion) || ['cozy-loft', 'cottage', 'family-house'].includes(l.id),
 };
 

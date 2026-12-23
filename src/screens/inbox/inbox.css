@@ -90,6 +90,55 @@
   text-align: left;
   cursor: pointer;
 }
+/* State=Active: the card slides 216 left over Share and Remove */
+.lswipe {
+  position: relative;
+  width: 390px;
+  border-radius: 16px;
+  background: var(--surface-highlight);
+  box-shadow: var(--elevation-default);
+  overflow: hidden;
+}
+.lswipe::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border: 1px solid var(--stroke);
+  border-radius: inherit;
+  pointer-events: none;
+}
+.lswipe .lrow {
+  position: relative;
+  z-index: 1;
+  border-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.lswipe__actions {
+  position: absolute;
+  inset: 0 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  width: 216px;
+}
+.lswipe__actions button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 60px;
+  height: 60px;
+  border-radius: 8px;
+  font: 600 14px/normal var(--font-body);
+  color: var(--text-black);
+}
+.lswipe__actions .is-danger {
+  color: var(--text-link);
+}
 .lrow__img {
   position: relative;
   width: 116px;
@@ -682,6 +731,11 @@
   border: 1px solid var(--stroke);
   box-shadow: var(--elevation-default);
   font-weight: 500;
+}
+/* `Button / Default` White on Score details: same grey as the page, shadow only */
+.btn--plain {
+  background: var(--surface-default);
+  border: 0;
 }
 /* Figma pins Shiela's timestamp 12 from the row top (the other rows centre it) */
 .thread:first-child .thread__meta {

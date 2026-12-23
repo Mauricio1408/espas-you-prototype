@@ -1,6 +1,6 @@
-import { AnimatePresence, motion } from 'motion/react';
+import { animate, AnimatePresence, motion, useMotionValue, useReducedMotion, type PanInfo } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
-import { ChevronsDown } from 'react-feather';
+import { ChevronsDown, Share2, Trash2 } from 'react-feather';
 import { Screen } from '../../components/Chrome';
 import { Icon3D } from '../../components/Icon3D';
 import { BackButton, Button } from '../../components/Controls';
@@ -41,14 +41,14 @@ export function RoundIcon({ src, w, h, label, onClick }: { src: string; w: numbe
   );
 }
 
-export function Tabs<T extends string>({ tabs, value, onChange, id }: { tabs: T[]; value: T; onChange: (t: T) => void; id: string }) {
+export function Tabs<T extends string>({ tabs, value, onChange, id, plain }: { tabs: T[]; value: T; onChange: (t: T) => void; id: string; plain?: T[] }) {
   return (
     <div className="itabs" role="tablist" data-id={id}>
       {tabs.map((t) => (
         <button key={t} type="button" role="tab" aria-selected={t === value} className={t === value ? 'is-on' : ''} onClick={() => onChange(t)}>
           {t === value && <motion.span layoutId={`itab-${id}`} className="itabs__thumb" transition={{ type: 'spring', stiffness: 500, damping: 36 }} />}
           <span>
-            <Icon3D emoji={emojiFor(t)} />
+            {!plain?.includes(t) && <Icon3D emoji={emojiFor(t)} />}
             {t}
           </span>
         </button>
@@ -57,23 +57,14 @@ export function Tabs<T extends string>({ tabs, value, onChange, id }: { tabs: T[
   );
 }
 
-/** `Card / Listing Row` — used by Favorites and Applications. */
-function ListingRow({ listing, kicker, status, onOpen, onUnsave, index }: { listing: Listing; kicker: string; status?: { label: string; tone: string }; onOpen: () => void; onUnsave?: () => void; index: number }) {
+type RowProps = { listing: Listing; kicker: string; status?: { label: string; tone: string }; onOpen: () => void; onUnsave?: () => void; index: number };
+
+/** `Card / Listing Row` — the card itself, shared by Favorites and Applications. */
+function RowCard({ listing, kicker, status, onUnsave }: Omit<RowProps, 'onOpen' | 'index'>) {
   return (
-    <motion.div
-      layout
-      className="lrow"
-      role="button"
-      tabIndex={0}
-      onClick={onOpen}
-      initial={{ opacity: 0, y: 18 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, x: -80, transition: { duration: 0.25 } }}
-      transition={{ duration: 0.4, ease: spring, delay: index * 0.05 }}
-      whileTap={{ scale: 0.98 }}
-    >
+    <>
       <div className="lrow__img">
-        <img src={listing.id === 'cozy-loft' ? '/figma/listing-hero.webp' : listing.image} alt="" loading="lazy" />
+        <img src={listing.id === 'cozy-loft' ? '/figma/listing-hero.webp' : listing.image} alt="" loading="lazy" draggable={false} />
         {onUnsave && (
           <motion.button
             type="button"
@@ -86,7 +77,7 @@ function ListingRow({ listing, kicker, status, onOpen, onUnsave, index }: { list
             }}
             aria-label="Remove from favorites"
           >
-            <img src="/figma/glass-heart-on.svg" width={14} height={14} alt="" />
+            <img src="/figma/glass-heart-on.svg" width={14} height={14} alt="" draggable={false} />
           </motion.button>
         )}
       </div>
@@ -97,12 +88,12 @@ function ListingRow({ listing, kicker, status, onOpen, onUnsave, index }: { list
           <p className="lrow__row">
             <span className="t-b2-medium">{peso(listing.price)}/month</span>
             <img src="/figma/dot-575757-4.svg" width={4} height={4} alt="" />
-            <span className="t-b2 c-grey">{listing.maxOccupants ?? 4} Pax</span>
+            <span className="t-b2 c-grey">{listing.maxOccupants ?? 4} occupants</span>
           </p>
         </div>
         <p className="lrow__row lrow__row--ll">
           <span className="lrow__llwrap">
-            <img className="lrow__ll" src={listing.id === 'cozy-loft' ? '/figma/landlord-shiela.webp' : listing.landlord.avatar} alt="" />
+            <img className="lrow__ll" src={listing.id === 'cozy-loft' ? '/figma/landlord-shiela.webp' : listing.landlord.avatar} alt="" draggable={false} />
             <span className="lrow__check">
               <img src="/figma/icon-check-white-12.svg" alt="" />
             </span>
@@ -119,6 +110,136 @@ function ListingRow({ listing, kicker, status, onOpen, onUnsave, index }: { list
           </motion.span>
         )}
       </div>
+    </>
+  );
+}
+
+const rowMotion = (index: number) => ({
+  layout: true,
+  initial: { opacity: 0, y: 18 },
+  animate: { opacity: 1, y: 0 },
+  exit: { opacity: 0, x: -80, transition: { duration: 0.25 } },
+  transition: { duration: 0.4, ease: spring, delay: index * 0.05 },
+});
+
+const onEnter = (fn: () => void) => (e: React.KeyboardEvent) => {
+  if ((e.key !== 'Enter' && e.key !== ' ') || e.target !== e.currentTarget) return;
+  e.preventDefault();
+  fn();
+};
+
+function ListingRow({ onOpen, index, ...card }: RowProps) {
+  return (
+    <motion.div className="lrow" role="button" tabIndex={0} onClick={onOpen} onKeyDown={onEnter(onOpen)} whileTap={{ scale: 0.98 }} {...rowMotion(index)}>
+      <RowCard {...card} />
+    </motion.div>
+  );
+}
+
+const ACTIONS_WIDTH = 216;
+/** Far enough to uncover the whole Remove action. */
+const HINT_WIDTH = 96;
+const settle = { type: 'spring', stiffness: 420, damping: 40 } as const;
+
+/** `Card / Listing Row` State=Active — slides left to Share and Remove. */
+function SwipeRow({
+  onOpen,
+  index,
+  opened,
+  onOpenedChange,
+  hint,
+  onHintDone,
+  onSwiped,
+  onShare,
+  onRemove,
+  ...card
+}: RowProps & { opened: boolean; onOpenedChange: (open: boolean) => void; hint: boolean; onHintDone: () => void; onSwiped: () => void; onShare: () => void; onRemove: () => void }) {
+  const x = useMotionValue(0);
+  const reduced = useReducedMotion();
+  const dragged = useRef(false);
+  const slide = (to: number) => animate(x, to, reduced ? { duration: 0 } : settle);
+
+  useEffect(() => {
+    const controls = slide(opened ? -ACTIONS_WIDTH : 0);
+    return () => controls.stop();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [opened]);
+
+  // Slide hint: peek at the actions once the list has settled. Any touch on the row cancels it.
+  const hintDone = useRef(onHintDone);
+  hintDone.current = onHintDone;
+  useEffect(() => {
+    if (!hint || reduced) return;
+    const controls = animate(x, [0, -HINT_WIDTH, -HINT_WIDTH, 0], { delay: 1, duration: 1.5, times: [0, 0.36, 0.6, 1], ease: spring });
+    let live = true;
+    controls.then(() => live && hintDone.current());
+    return () => {
+      live = false;
+      controls.stop();
+    };
+  }, [hint, reduced, x]);
+
+  const endDrag = (_: unknown, info: PanInfo) => {
+    const open = x.get() + info.velocity.x * 0.15 < -ACTIONS_WIDTH / 2;
+    if (open) onSwiped();
+    if (open === opened) slide(open ? -ACTIONS_WIDTH : 0);
+    else onOpenedChange(open);
+  };
+  const press = () => {
+    if (dragged.current) return;
+    if (opened) onOpenedChange(false);
+    else onOpen();
+  };
+
+  return (
+    <motion.div className="lswipe" {...rowMotion(index)}>
+      <motion.div
+        className="lrow"
+        role="button"
+        tabIndex={0}
+        style={{ x }}
+        drag="x"
+        dragDirectionLock
+        dragConstraints={{ left: -ACTIONS_WIDTH, right: 0 }}
+        dragElastic={0.06}
+        dragMomentum={false}
+        onPointerDown={() => {
+          dragged.current = false;
+          if (hint) {
+            onHintDone();
+            slide(0);
+          }
+        }}
+        onDragStart={() => {
+          dragged.current = true;
+        }}
+        onDragEnd={endDrag}
+        onClick={press}
+        onKeyDown={onEnter(() => {
+          dragged.current = false;
+          press();
+        })}
+      >
+        <RowCard {...card} />
+      </motion.div>
+      {/* After the card in the DOM so Tab reaches it next; focusing an action slides the row open. */}
+      <div
+        className="lswipe__actions"
+        onFocus={() => {
+          if (hint) onHintDone();
+          if (!opened) onOpenedChange(true);
+        }}
+        onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && onOpenedChange(false)}
+      >
+        <motion.button type="button" whileTap={{ scale: 0.94 }} onClick={onShare} aria-label={`Share ${card.listing.title}`}>
+          <Share2 size={24} />
+          Share
+        </motion.button>
+        <motion.button type="button" className="is-danger" whileTap={{ scale: 0.94 }} onClick={onRemove} aria-label={`Remove ${card.listing.title} from favorites`}>
+          <Trash2 size={24} />
+          Remove
+        </motion.button>
+      </div>
     </motion.div>
   );
 }
@@ -127,21 +248,38 @@ function ListingRow({ listing, kicker, status, onOpen, onUnsave, index }: { list
 /* Favorites                                                           */
 /* ------------------------------------------------------------------ */
 
-type FavTab = 'All' | 'Available Now' | 'Price drop';
+type FavTab = 'All' | 'Available now' | 'Price drop';
 
 export function Favorites() {
   const nav = useNav<ScreenId>();
-  const { state, toggleFavorite } = useStore();
+  const { state, toggleFavorite, update } = useStore();
   const [tab, setTab] = useState<FavTab>('All');
+  const [openRow, setOpenRow] = useState<string | null>(null);
+  const [hinting, setHinting] = useState(!state.rowSwiped);
   const [sortAsc, setSortAsc] = useState(false);
   const saved = state.favorites.map(listingById);
   const shown = saved
-    .filter((l) => (tab === 'Available Now' ? /ready|immediate/i.test(l.status ?? '') : tab === 'Price drop' ? l.price <= 22000 : true))
+    .filter((l) => (tab === 'Available now' ? /ready|immediate/i.test(l.status ?? '') : tab === 'Price drop' ? l.price <= 22000 : true))
     .sort((a, b) => (sortAsc ? a.price - b.price : 0));
+
+  const remove = (id: string) => {
+    setOpenRow(null);
+    toggleFavorite(id);
+    toast('Removed from Favorites');
+  };
+  const share = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.origin);
+      toast('Link copied');
+    } catch {
+      toast('Couldn’t copy the link');
+    }
+    setOpenRow(null);
+  };
 
   return (
     <Screen indicator="grey" footer={<TenantBottomNav active="favorites" />}>
-      <div className="scroll inbox">
+      <div className="scroll inbox" onScroll={() => openRow && setOpenRow(null)}>
         <Header
           title="Favorites"
           sub={`${saved.length} saved ${saved.length === 1 ? 'property' : 'properties'}`}
@@ -158,20 +296,27 @@ export function Favorites() {
             />
           }
         />
-        <Tabs id="fav" tabs={['All', 'Available Now', 'Price drop'] as FavTab[]} value={tab} onChange={setTab} />
+        <Tabs id="fav" tabs={['All', 'Available now', 'Price drop'] as FavTab[]} value={tab} onChange={setTab} />
         <motion.div layout className="lrows">
           <AnimatePresence mode="popLayout">
             {shown.map((l, i) => (
-              <ListingRow
+              <SwipeRow
                 key={l.id}
                 index={i}
                 listing={l}
                 kicker={savedLabels[l.id] ?? 'Added just now'}
                 onOpen={() => nav.push('viewListing', { params: { id: l.id } })}
-                onUnsave={() => {
-                  toggleFavorite(l.id);
-                  toast('Removed from Favorites');
+                onUnsave={() => remove(l.id)}
+                opened={openRow === l.id}
+                onOpenedChange={(open) => setOpenRow((cur) => (open ? l.id : cur === l.id ? null : cur))}
+                hint={hinting && i === 0}
+                onHintDone={() => setHinting(false)}
+                onSwiped={() => {
+                  setHinting(false);
+                  if (!state.rowSwiped) update((s) => ({ ...s, rowSwiped: true }));
                 }}
+                onShare={() => share()}
+                onRemove={() => remove(l.id)}
               />
             ))}
           </AnimatePresence>
@@ -195,10 +340,12 @@ export function Favorites() {
 /* Application List                                                    */
 /* ------------------------------------------------------------------ */
 
+type AppTab = 'All' | 'Under review' | 'Drafts';
+
 export function ApplicationList() {
   const nav = useNav<ScreenId>();
   const { state } = useStore();
-  const [tab, setTab] = useState<FavTab>('All');
+  const [tab, setTab] = useState<AppTab>('All');
   const app = state.application;
   const heroStatus =
     app.status === 'approved'
@@ -209,22 +356,25 @@ export function ApplicationList() {
           ? { label: 'Under review', tone: 'warn' }
           : { label: 'Draft · not submitted', tone: 'neutral' };
   const rows = [
-    { listing: listingById(app.listingId), kicker: app.submittedAt ? `Submitted ${app.submittedAt}` : 'Added last Monday, August 14', status: heroStatus, open: () => (app.status === 'none' ? nav.push('apply1') : nav.push('applicationStatus')) },
-    { listing: listings.spacious3br, kicker: 'Listed last Friday, April 14', status: { label: 'Viewing scheduled', tone: 'neutral' }, open: () => nav.push('viewListing', { params: { id: 'spacious-3br' } }) },
-    { listing: listings.riverStudio, kicker: 'Updated yesterday, April 19', status: { label: 'Under review', tone: 'warn' }, open: () => nav.push('viewListing', { params: { id: 'river-studio' } }) },
+    { listing: listingById(app.listingId), kicker: app.submittedAt ? `Submitted ${app.submittedAt}` : 'Added August 14', status: heroStatus, open: () => (app.status === 'none' ? nav.push('apply1') : nav.push('applicationStatus')) },
+    { listing: listings.spacious3br, kicker: 'Listed April 14', status: { label: 'Viewing scheduled', tone: 'neutral' }, open: () => nav.push('viewListing', { params: { id: 'spacious-3br' } }) },
+    { listing: listings.riverStudio, kicker: 'Updated April 19', status: { label: 'Under review', tone: 'warn' }, open: () => nav.push('viewListing', { params: { id: 'river-studio' } }) },
   ];
+  const hasDraft = app.status === 'none';
+  const shown = rows.filter((r) => tab === 'All' || (tab === 'Drafts' ? r.status.label.startsWith('Draft') : r.status.label === 'Under review'));
   return (
     <Screen indicator="grey" footer={<TenantBottomNav active="account" />}>
       <div className="scroll inbox">
         <div className="inbox__back">
           <BackButton onClick={nav.back} />
         </div>
-        <Header title="Applications" sub={`${rows.length} active applications`} actions={<RoundIcon src="/figma/icon-sliders.svg" w={18.5} h={15.5} label="Filter" onClick={() => toast('Filters coming soon')} />} />
-        <Tabs id="apps" tabs={['All', 'Available Now', 'Price drop'] as FavTab[]} value={tab} onChange={setTab} />
+        <Header title="Applications" sub={`${rows.length} applications${hasDraft ? ' · includes a draft' : ''}`} actions={<RoundIcon src="/figma/icon-sliders.svg" w={18.5} h={15.5} label="Filter" onClick={() => toast('Filters coming soon')} />} />
+        <Tabs id="apps" tabs={['All', 'Under review', 'Drafts'] as AppTab[]} plain={['Under review', 'Drafts']} value={tab} onChange={setTab} />
         <div className="lrows">
-          {rows.map((r, i) => (
+          {shown.map((r, i) => (
             <ListingRow key={r.listing.id} index={i} listing={r.listing} kicker={r.kicker} status={r.status} onOpen={r.open} />
           ))}
+          {shown.length === 0 && <p className="empty-line t-b2 c-grey">{tab === 'Drafts' ? 'No drafts. Everything is submitted.' : 'Nothing under review right now.'}</p>}
         </div>
       </div>
     </Screen>
@@ -449,11 +599,11 @@ export function Account() {
           <div className="profile-card__chips">
             <span className="vchip">
               <img src="/figma/verified-chip.svg" width={16} height={16} alt="" />
-              ID Verified
+              ID verified
             </span>
             <span className="vchip">
               <img src="/figma/verified-chip.svg" width={16} height={16} alt="" />
-              Employment Verified
+              Employment verified
             </span>
           </div>
           <div className="profile-card__stats">
@@ -474,12 +624,12 @@ export function Account() {
           </div>
         </motion.div>
         <div className="agroup">
-          <Row icon="icon-user" w={16.6667} h={18.5} label="Personal Information" onClick={() => nav.push('apply1', { params: { review: true } })} />
-          <Row icon="icon-shield-outline" w={16.6667} h={20.3333} label="Identity Verification" value="Verified" onClick={() => nav.push('scoreDetails')} />
-          <Row icon="icon-file-text" w={16.6667} h={20.3333} label="My Applications" value="3 active" badge={state.application.status === 'approved' ? 1 : undefined} onClick={() => nav.push('applicationList', { transition: 'dissolve' })} />
+          <Row icon="icon-user" w={16.6667} h={18.5} label="Personal information" onClick={() => nav.push('apply1', { params: { review: true } })} />
+          <Row icon="icon-shield-outline" w={16.6667} h={20.3333} label="Identity verification" value="Verified" onClick={() => nav.push('scoreDetails')} />
+          <Row icon="icon-file-text" w={16.6667} h={20.3333} label="My applications" value="3 active" badge={state.application.status === 'approved' ? 1 : undefined} onClick={() => nav.push('applicationList', { transition: 'dissolve' })} />
         </div>
         <div className="agroup">
-          <Row icon="feather:chevrons-down" w={22} h={22} label="Payment Methods" value="GCash" onClick={() => toast('GCash •••• 4922 is your default')} />
+          <Row icon="feather:chevrons-down" w={22} h={22} label="Payment methods" value="GCash" onClick={() => toast('GCash •••• 4922 is your default')} />
           <Row
             icon="icon-bell"
             w={18.5002}
@@ -488,7 +638,7 @@ export function Account() {
             value={notif ? 'On' : 'Off'}
             onClick={() => update((s) => ({ ...s, tenant: { ...s.tenant, notifications: !notif } }))}
           />
-          <Row icon="icon-info" w={20.3333} h={20.3333} label="Help Center" onClick={() => toast('Help Center opens in a browser')} />
+          <Row icon="icon-info" w={20.3333} h={20.3333} label="Help center" onClick={() => toast('Help Center opens in a browser')} />
         </div>
       </div>
     </Screen>
@@ -541,19 +691,19 @@ export function ApplicationStatus() {
             <p className="applying__row">
               <span className="t-b2-medium">{peso(l.price)}/month</span>
               <img src="/figma/dot-575757-4.svg" width={4} height={4} alt="" />
-              <span className="t-b2 c-grey">{l.maxOccupants ?? 4} Pax</span>
+              <span className="t-b2 c-grey">{l.maxOccupants ?? 4} occupants</span>
             </p>
             <p className="applying__row applying__row--small">
-              {l.id === 'cozy-loft' ? 'Water & Electricity' : l.inclusion} free
+              <span className="applying__incl">{l.id === 'cozy-loft' ? 'Utilities incl.' : l.inclusion.replace('included', 'incl.')}</span>
               <img src="/figma/dot-575757-4.svg" width={4} height={4} alt="" />
               <span className="applying__rating">
-                Property {l.rating.toFixed(2)} · Host {l.landlord.rating.toFixed(2)}
+                Place {l.rating.toFixed(2)} · Host {l.landlord.rating.toFixed(2)}
               </span>
             </p>
           </div>
         </motion.div>
         <motion.div className="sent__buttons" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.55, duration: 0.5, ease: spring }}>
-          <Button onClick={() => nav.push('chatThread', { params: { name: l.landlord.name } })}>Message Landlord</Button>
+          <Button onClick={() => nav.push('chatThread', { params: { name: l.landlord.name } })}>Message landlord</Button>
           {approved ? (
             <Button variant="secondary" className="btn--outline-light" onClick={() => nav.push('rateStay')}>
               Skip ahead: rate your stay

@@ -52,7 +52,7 @@ export function Shell() {
 
   const startJourney = (j: Journey) => {
     setJourney(j);
-    update((s) => ({ ...s, role: j }));
+    update((s) => ({ ...s, role: j, rowSwiped: false }));
     setNavKey((k) => k + 1);
   };
 

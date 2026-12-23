@@ -186,8 +186,8 @@ export function TenantBasicInfo() {
         </motion.div>
         <motion.div className="basic-info__fields" {...rise(0.08)}>
           <RangeSlider value={budget} onChange={setBudget} />
-          <DateField label="Move-in Date" value={moveIn} onChange={setMoveIn} />
-          <Dropdown label="Lease Type" options={['Long-term (6+ months)', 'Short-term (1–5 months)', 'Bedspace / Shared']} value={lease} onChange={setLease} />
+          <DateField label="Move-in date" value={moveIn} onChange={setMoveIn} />
+          <Dropdown label="Lease type" options={['Long-term (6+ months)', 'Short-term (1–5 months)', 'Bedspace / Shared']} value={lease} onChange={setLease} />
         </motion.div>
         <Button
           className="basic-info__next"

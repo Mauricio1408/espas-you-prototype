@@ -108,6 +108,8 @@ export type AppState = {
     history: 'linked' | 'skipped';
   };
   favorites: string[];
+  /** True after the first real swipe on a listing row; retires the slide hint. */
+  rowSwiped: boolean;
   /** Rate-your-stay draft: property and host are rated separately, published double-blind. */
   review: { property: Record<string, number>; host: Record<string, number>; submitted: boolean; comment?: string };
   filters: { moveIn: string | null; verifiedOnly: boolean; types: string[]; amenities: string[]; price: [number, number] };
@@ -154,6 +156,7 @@ export const initialState: AppState = {
     history: 'linked',
   },
   favorites: defaultFavorites,
+  rowSwiped: false,
   review: { property: {}, host: {}, submitted: false },
   filters: { moveIn: null, verifiedOnly: false, types: [], amenities: [], price: [0, PRICE_MAX] },
   conversation: seedConversation,
@@ -174,7 +177,7 @@ export const initialState: AppState = {
     phone: shiela.phone,
     address: shiela.address,
     emergency: shiela.emergency,
-    idType: "Driver's License",
+    idType: "Driver's license",
     idFront: false,
     idBack: false,
     notifications: null,
@@ -191,7 +194,7 @@ function reducer(state: AppState, action: Action): AppState {
   return action.fn(state);
 }
 
-const KEY = 'espas-you-prototype/v3';
+const KEY = 'espas-you-prototype/v4';
 
 function load(): AppState {
   try {
@@ -248,14 +251,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         landlord: { ...s.landlord, decisions: { ...s.landlord.decisions, [applicantId]: status } },
         application:
           applicantId === 'juan' && s.application.status !== 'none'
-            ? { ...s.application, status: status === 'Approved' ? 'approved' : status === 'Denied' ? 'declined' : 'submitted' }
+            ? { ...s.application, status: status === 'Approved' ? 'approved' : status === 'Declined' ? 'declined' : 'submitted' }
             : s.application,
         conversation:
           applicantId !== 'juan'
             ? s.conversation
             : status === 'Approved'
               ? [...s.conversation, { from: 'shiela', text: 'Congrats Juan! Your application is approved 🎉 Let’s set your move-in date.' }]
-              : status === 'Denied'
+              : status === 'Declined'
                 ? [...s.conversation, { from: 'shiela', text: 'Thanks so much for applying, Juan. I’ve gone with another applicant this time — wishing you the best in your search.' }]
                 : s.conversation.filter((m, i) => i < seedConversation.length || !/Congrats Juan|another applicant/.test(m.text)),
       })),

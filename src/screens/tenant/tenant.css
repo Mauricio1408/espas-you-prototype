@@ -100,7 +100,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
+  gap: 12px;
 }
 .lcard__meta {
   font: 400 12px/20px var(--font-body);
@@ -364,7 +364,7 @@
 .pin {
   position: absolute;
   z-index: 2;
-  padding: 8px 12px;
+  padding: 6px 12px; /* Figma: 36 tall */
   border-radius: 20px;
   background: var(--surface-highlight);
   box-shadow: var(--elevation-default);
@@ -381,7 +381,7 @@
 }
 .pin.is-inactive {
   background: var(--surface-default);
-  border: 1px solid var(--stroke);
+  box-shadow: inset 0 0 0 0.5px var(--stroke), var(--elevation-default);
   color: var(--text-grey);
   text-decoration: line-through;
   cursor: default;
@@ -1199,4 +1199,3 @@
 }
 .vl__hero-left { display: flex; align-items: center; gap: 8px; }
 .vl__avail { font: 600 12px/1 var(--font-body); color: var(--success); background: var(--green-100); padding: 6px 10px; border-radius: 99px; }
-.lcard__allin { font: 500 11px/1 var(--font-body); color: var(--text-grey); }

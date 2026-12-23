@@ -57,103 +57,155 @@
   position: absolute;
   inset: 0;
   z-index: 90;
-}
-.idscan__scrim {
-  position: absolute;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.45);
-}
-.idscan__card {
-  position: absolute;
-  left: 24px;
-  top: 231px;
-  width: 392px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  padding: 20px;
-  border-radius: 24px;
-  background: var(--surface-default);
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25);
+  align-items: center;
+  background: #121212;
+  box-shadow: 0 0 0 2px #121212; /* the phone is scaled, so the page behind can show as a hairline */
+  color: var(--text-white);
+}
+.idscan > .status-bar {
+  align-self: stretch;
 }
 .idscan__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.viewfinder {
   position: relative;
-  height: 160px;
-  border-radius: 12px;
-  background: #1e1e1e;
   display: grid;
   place-items: center;
+  width: 392px;
+  height: 44px;
+  margin-top: 12px;
+}
+.idscan__close {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--text-white);
+}
+.idscan__steps {
+  display: flex;
+  gap: 24px;
+  margin-top: 40px;
+}
+.idscan__steps span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 500 14px/20px var(--font-body);
+  color: rgba(245, 245, 245, 0.6);
+  transition: color var(--dur-color) ease;
+}
+.idscan__steps i {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.16);
+  font: 600 12px/1 var(--font-body);
+  transition: background-color var(--dur-color) ease;
+}
+.idscan__steps .is-current {
+  color: var(--text-white);
+}
+.idscan__steps .is-current i {
+  background: var(--surface-primary);
+}
+.idscan__steps .is-done i {
+  background: var(--green-400);
+  color: var(--text-white);
+}
+
+/* 392 wide at the ID-1 card ratio (85.6 x 54) */
+.viewfinder {
+  position: relative;
+  width: 392px;
+  height: 248px;
+  margin-top: 40px;
+  border-radius: 20px;
+  background: #000;
   overflow: hidden;
+  perspective: 900px;
+}
+.viewfinder__slot {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+.idscan__guide {
+  width: 312px;
+  height: 188px;
+  color: rgba(245, 245, 245, 0.34);
 }
 .viewfinder__corner {
   position: absolute;
-  width: 22px;
-  height: 22px;
-  border-color: #f5f5f5;
-  border-style: solid;
-  border-width: 0;
+  z-index: 1;
+  width: 36px;
+  height: 36px;
+  border: 0 solid #f5f5f5;
+  transition: border-color var(--dur-color) ease;
 }
 .viewfinder__corner--tl {
-  left: 14px;
-  top: 14px;
-  border-left-width: 2.5px;
-  border-top-width: 2.5px;
+  left: 0;
+  top: 0;
+  border-width: 4px 0 0 4px;
+  border-top-left-radius: 20px;
 }
 .viewfinder__corner--tr {
-  right: 14px;
-  top: 14px;
-  border-right-width: 2.5px;
-  border-top-width: 2.5px;
+  right: 0;
+  top: 0;
+  border-width: 4px 4px 0 0;
+  border-top-right-radius: 20px;
 }
 .viewfinder__corner--bl {
-  left: 14px;
-  bottom: 14px;
-  border-left-width: 2.5px;
-  border-bottom-width: 2.5px;
+  left: 0;
+  bottom: 0;
+  border-width: 0 0 4px 4px;
+  border-bottom-left-radius: 20px;
 }
 .viewfinder__corner--br {
-  right: 14px;
-  bottom: 14px;
-  border-right-width: 2.5px;
-  border-bottom-width: 2.5px;
+  right: 0;
+  bottom: 0;
+  border-width: 0 4px 4px 0;
+  border-bottom-right-radius: 20px;
 }
 .viewfinder.is-done .viewfinder__corner {
-  border-color: var(--green-200);
+  border-color: var(--green-300);
 }
 .mock-id {
-  width: 200px;
-  height: 120px;
-  border-radius: 10px;
+  width: 320px;
+  height: 200px;
+  border-radius: 14px;
   background: linear-gradient(135deg, #e8eef7, #c7d3e6);
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 16px;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  gap: 24px;
+  padding: 24px;
 }
 .mock-id--back {
   background: linear-gradient(135deg, #dfe6f0, #b9c6db);
 }
 .mock-id__photo {
-  width: 56px;
-  height: 72px;
-  border-radius: 6px;
+  width: 96px;
+  height: 124px;
+  border-radius: 8px;
   background: url('/figma/landlord-shiela.webp') center top / cover;
 }
 .mock-id__lines {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 14px;
 }
 .mock-id__lines i {
-  height: 8px;
-  border-radius: 4px;
+  height: 12px;
+  border-radius: 6px;
   background: rgba(30, 40, 70, 0.25);
 }
 .mock-id__lines i:nth-child(2) {
@@ -164,44 +216,85 @@
 }
 .mock-id__barcode {
   width: 100%;
-  height: 46px;
+  height: 76px;
   background: repeating-linear-gradient(90deg, #1e1e1e 0 2px, transparent 2px 4px, #1e1e1e 4px 7px, transparent 7px 9px);
   opacity: 0.75;
 }
 .viewfinder__laser {
   position: absolute;
-  left: 8%;
-  right: 8%;
+  z-index: 1;
+  top: 24px;
+  left: 28px;
+  right: 28px;
   height: 2px;
   background: var(--red-200);
   box-shadow: 0 0 12px 3px rgba(243, 36, 32, 0.6);
 }
 .viewfinder__ok {
   position: absolute;
-  right: 18px;
-  bottom: 18px;
-  width: 36px;
-  height: 36px;
+  z-index: 1;
+  right: 20px;
+  bottom: 20px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: var(--green-300);
-  color: #fff;
-  font: 700 18px/1 var(--font-body);
+  background: var(--green-400);
+  color: var(--text-white);
 }
-.viewfinder__flash {
-  position: absolute;
-  inset: 0;
-  background: #fff;
-  pointer-events: none;
+.idscan__copy {
+  width: 344px;
+  margin-top: 32px;
+  text-align: center;
 }
-.idscan__buttons {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
+.idscan__hint {
+  margin-top: 14px;
+  font: 400 14px/22px var(--font-body);
+  color: rgba(245, 245, 245, 0.72);
+}
+.idscan__controls {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 392px;
+  height: 80px;
+  margin: auto 0 32px;
+}
+.idscan__shutter {
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  border: 4px solid var(--text-white);
+  background: var(--text-white);
+  background-clip: content-box;
+  padding: 4px;
+  transition: opacity var(--dur-color) ease;
 }
 .idscan__upload {
-  border: 1px solid var(--neutral-300) !important;
+  position: absolute;
+  left: 0;
+  top: 50%;
+  translate: 0 -50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  font: 500 14px/20px var(--font-body);
+  color: var(--text-white);
+  transition: opacity var(--dur-color) ease;
+}
+.idscan__upload span {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+}
+.idscan__shutter[aria-disabled='true'],
+.idscan__upload[aria-disabled='true'] {
+  opacity: 0.4;
 }
 
 /* Dashboard */
@@ -764,58 +857,6 @@
   border: 1px solid var(--stroke);
   font: 400 16px/1 var(--font-body);
   color: var(--neutral-500);
-}
-
-/* ID scan (Figma 2898:8668): 392x501 card at y 231; copy = title, 6, two trimmed 14px lines;
-   344x216 viewfinder (r16) with 26x3 corner bars 16 in; buttons 8 apart */
-.viewfinder {
-  align-self: flex-start;
-  width: 344px;
-  height: 216px;
-  border-radius: 16px;
-}
-.viewfinder__corner {
-  width: 26px;
-  height: 26px;
-  border-radius: 2px;
-}
-.viewfinder__corner--tl,
-.viewfinder__corner--tr {
-  top: 16px;
-  border-top-width: 3px;
-}
-.viewfinder__corner--bl,
-.viewfinder__corner--br {
-  bottom: 16px;
-  border-bottom-width: 3px;
-}
-.viewfinder__corner--tl,
-.viewfinder__corner--bl {
-  left: 16px;
-  border-left-width: 3px;
-}
-.viewfinder__corner--tr,
-.viewfinder__corner--br {
-  right: 16px;
-  border-right-width: 3px;
-}
-.idscan__hint {
-  margin-top: 6px;
-  font: 400 14px/17px var(--font-body);
-  color: var(--text-grey);
-  text-box: trim-both cap alphabetic;
-}
-.idscan__buttons {
-  gap: 8px;
-}
-.idscan .idscan__upload {
-  border: 1px solid rgba(89, 87, 87, 0.4) !important;
-  background: var(--surface-default);
-  font-weight: 600;
-}
-.mock-id {
-  width: 240px;
-  height: 150px;
 }
 
 /* + is a true circle: the search takes the remaining width, the button never shrinks */

@@ -18,17 +18,17 @@
 .ring__label span { font: 600 12px/1.4 var(--font-body); color: var(--text-grey); margin-top: 4px; }
 
 .factors { display: flex; flex-direction: column; gap: var(--v-4); }
-.factor { background: var(--surface-highlight); border-radius: 14px; padding: var(--v-3) var(--v-4); border-left: 4px solid var(--neutral-200); box-shadow: var(--elevation-default); }
+.factor { background: var(--surface-highlight); border-radius: 16px; padding: var(--v-3) var(--v-4); border-left: 4px solid var(--neutral-200); box-shadow: var(--elevation-default); }
 .factor--good { border-left-color: var(--green-300); }
 .factor--ok { border-left-color: var(--yellow-400); }
 .factor--note { border-left-color: var(--surface-primary); }
 .factor__top { display: flex; justify-content: space-between; gap: var(--v-2); font: 500 14px/1.4 var(--font-body); color: var(--text-grey); }
-.factor__top b, .factor--note b { font-weight: 700; color: var(--text-black); }
+.factor__top b, .factor--note b { font-weight: 600; color: var(--text-black); }
 .factor p { font: 400 12px/1.45 var(--font-body); color: var(--text-grey); margin-top: 4px; }
 .factor__meter { height: 6px; border-radius: 99px; background: var(--neutral-100); margin-top: 8px; overflow: hidden; }
 .factor__meter span { display: block; height: 100%; background: var(--yellow-400); border-radius: inherit; }
 
-.score-log { background: var(--surface-highlight); border-radius: 14px; box-shadow: var(--elevation-default); }
+.score-log { background: var(--surface-highlight); border-radius: 16px; box-shadow: var(--elevation-default); }
 .score-log__row { display: flex; align-items: center; gap: var(--v-3); padding: var(--v-3) var(--v-4); }
 .score-log__delta { min-width: 32px; height: 20px; padding: 0 8px; border-radius: 99px; display: grid; place-items: center; font: 600 12px/1 var(--font-body); background: var(--neutral-100); color: var(--text-grey); }
 .score-log__delta.is-up { background: var(--success-tint); color: var(--success); }
@@ -41,22 +41,23 @@
 /* Dual rating (View Listing, map sheet) */
 .dual { display: flex; flex-direction: column; gap: var(--v-2); width: 100%; }
 .dual__cols { display: grid; grid-template-columns: 1fr 1fr; gap: var(--v-2); }
-.dual__col { text-align: left; background: var(--surface-highlight); border: 1px solid var(--stroke); border-radius: 16px; padding: var(--v-3); display: flex; flex-direction: column; gap: 2px; cursor: pointer; transition: border-color 0.2s; }
+.dual__col { text-align: left; background: var(--surface-highlight); border: 1px solid var(--stroke); border-radius: 16px; padding: var(--v-3); display: flex; flex-direction: column; gap: 6px; cursor: pointer; transition: border-color 0.2s; }
 .dual__col.is-open { border-color: var(--surface-primary); }
 .dual__laurel { position: absolute; right: 0; top: 0; display: flex; gap: 4px; }
 .dual__laurel img:first-child { transform: scaleX(-1); }
-.dual__who { position: relative; display: flex; flex-direction: column; gap: 4px; margin-bottom: var(--v-2); }
+.dual__who { position: relative; display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
 .dual__faces { display: flex; margin-left: auto; }
 .dual__faces img { border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 1px var(--surface-highlight); }
 .dual__faces img + img { margin-left: -4px; }
 .dual__avatar { border-radius: 50%; object-fit: cover; }
-.dual__label { font: 500 12px/1.3 var(--font-body); color: var(--text-grey); }
-.dual__score { display: flex; align-items: center; gap: 6px; font: 700 20px/1.2 var(--font-display); color: var(--text-black); }
-.dual__hint { display: flex; align-items: center; font: 400 12px/1.35 var(--font-body); color: var(--text-grey); }
-.dual__parts { overflow: hidden; display: flex; flex-direction: column; gap: 6px; padding: 4px 2px; }
-.dual__part { display: grid; grid-template-columns: 120px 1fr 28px; align-items: center; gap: var(--v-2); font: 400 13px/1.3 var(--font-body); color: var(--text-grey); }
-.dual__part b { color: var(--text-black); text-align: right; }
-.dual__bar { height: 6px; border-radius: 99px; background: var(--neutral-100); overflow: hidden; }
+.dual__label { display: block; font: 500 12px/1.3 var(--font-body); color: var(--text-grey); text-box: trim-both cap alphabetic; }
+.dual__score { display: flex; align-items: center; gap: 6px; height: 15px; font: 700 20px/1.2 var(--font-display); color: var(--text-black); }
+.dual__hint { display: flex; align-items: center; font: 500 12px/1.35 var(--font-body); color: var(--text-grey); }
+.dual__parts { overflow: hidden; }
+.dual__panel { display: flex; flex-direction: column; gap: 12px; padding: 12px 8px; border-radius: 8px; background: var(--neutral-900, #1e1e1e); }
+.dual__part { display: grid; grid-template-columns: 120px 1fr 23px; align-items: center; gap: var(--v-2); height: 14px; font: 400 14px/1 var(--font-body); color: var(--text-white); }
+.dual__part b { font-weight: 600; text-align: right; }
+.dual__bar { height: 6px; border-radius: 99px; background: var(--surface-default); overflow: hidden; }
 .dual__bar span { display: block; height: 100%; background: var(--yellow-400); border-radius: inherit; }
 .dual__foot { font: 400 12px/1.4 var(--font-body); color: var(--text-grey); }
 
@@ -71,16 +72,17 @@
 .costs__foot { font: 400 12px/1.4 var(--font-body); color: var(--text-grey); }
 
 /* Rate your stay */
-.blind { padding: var(--v-3) var(--v-4); border-radius: 16px; background: #fff7db; border: 1px solid var(--yellow-400); transition: background-color 0.3s, border-color 0.3s; }
+.blind { display: flex; flex-direction: column; gap: 4px; padding: var(--v-3) var(--v-4); border-radius: 16px; background: #fff7db; border: 1px solid var(--yellow-400); transition: background-color 0.3s, border-color 0.3s; }
 .blind--sent { background: var(--success-tint); border-color: var(--success); }
-.blind b { font: 600 14px/1.3 var(--font-body); color: var(--text-black); }
-.blind p { font: 400 12px/1.5 var(--font-body); color: var(--text-grey); margin-top: 2px; }
-.rate-card { background: var(--surface-highlight); border-radius: 14px; padding: var(--v-4); box-shadow: var(--elevation-default); }
+.blind b { font: 600 14px/18px var(--font-body); color: var(--text-black); }
+.blind p { font: 400 12px/20px var(--font-body); color: var(--text-grey); text-box: trim-both cap alphabetic; }
+.rate-card { background: var(--surface-highlight); border-radius: 16px; padding: var(--v-4); box-shadow: var(--elevation-default); }
 .rate-card__head { font: 700 16px/1.3 var(--font-display); color: var(--text-black); }
-.rate-card__hint { font: 400 12px/1.4 var(--font-body); color: var(--text-grey); margin: 2px 0 var(--v-2); }
-.rate-row { display: flex; align-items: center; justify-content: space-between; padding: 8px 0; font: 500 14px/1.3 var(--font-body); color: var(--text-grey); }
-.stars { display: flex; gap: 2px; }
-.stars :is(button, span) { display: grid; place-items: center; width: 32px; height: 32px; font-size: 24px; line-height: 1; color: var(--neutral-200); background: none; border: 0; }
+.rate-card__hint { font: 400 12px/1.4 var(--font-body); color: var(--text-grey); margin: 2px 0 6px; }
+.rate-row { display: flex; align-items: center; justify-content: space-between; height: 34px; font: 500 14px/1.3 var(--font-body); color: var(--text-grey); }
+/* Figma: 22px stars, 4 apart, rows 34 apart. The gaps are part of each tap target. */
+.stars { display: flex; margin-right: -2px; }
+.stars :is(button, span) { display: grid; place-items: center; width: 26px; height: 34px; font-size: 24px; line-height: 1; color: var(--neutral-200); background: none; border: 0; }
 .stars button { cursor: pointer; }
 .stars .is-on { color: var(--yellow-400); }
 .comment-field { display: block; width: 100%; height: 96px; resize: none; padding: 14px 16px; border-radius: 16px; border: 1px solid var(--neutral-200); background: var(--surface-highlight); font: 400 12px/1.5 var(--font-body); color: var(--text-black); }

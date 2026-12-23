@@ -6,7 +6,7 @@
 const map: Record<string, string> = {
   // Favorites / applications / messages tabs
   All: '✨',
-  'Available Now': '⚡',
+  'Available now': '⚡',
   'Price drop': '📉',
   Unread: '📬',
   Applications: '📝',
@@ -20,9 +20,9 @@ const map: Record<string, string> = {
   'Room for rent': '🚪',
   // Amenities and vibes
   'Near transit': '🚆',
-  'City Center': '🏙️',
+  'City center': '🏙️',
   Gym: '🏋️',
-  'Near Supermarket': '🛒',
+  'Near supermarket': '🛒',
   Quiet: '🤫',
   Nightlife: '🌃',
   Security: '🛡️',
@@ -35,7 +35,7 @@ const map: Record<string, string> = {
   'Washing machine': '🧺',
   Parking: '🅿️',
   'Pet-friendly': '🐾',
-  '24/7 Security': '🛡️',
+  '24/7 security': '🛡️',
   Water: '💧',
   Electricity: '⚡',
   Internet: '🌐',

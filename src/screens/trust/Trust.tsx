@@ -136,7 +136,7 @@ export function DualRating({ listing }: { listing: Listing }) {
             </span>
             <span className="dual__score">
               {c.score.toFixed(2)}
-              <img src="/figma/icon-star-yellow-12.svg" width={16} height={16} alt="" />
+              <span aria-hidden>★</span>
             </span>
             <span className="dual__hint">
               {c.reviews} Reviews
@@ -152,15 +152,17 @@ export function DualRating({ listing }: { listing: Listing }) {
       <AnimatePresence initial={false}>
         {open && (
           <motion.div key={open} className="dual__parts" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.3, ease: spring }}>
-            {cols.find((c) => c.key === open)!.parts.map(([k, v]) => (
-              <div key={k} className="dual__part">
-                <span>{k}</span>
-                <span className="dual__bar">
-                  <motion.span initial={{ width: 0 }} animate={{ width: `${(v / 5) * 100}%` }} transition={{ duration: 0.5, ease: spring }} />
-                </span>
-                <b>{v.toFixed(1)}</b>
-              </div>
-            ))}
+            <div className="dual__panel">
+              {cols.find((c) => c.key === open)!.parts.map(([k, v]) => (
+                <div key={k} className="dual__part">
+                  <span>{k}</span>
+                  <span className="dual__bar">
+                    <motion.span initial={{ width: 0 }} animate={{ width: `${(v / 5) * 100}%` }} transition={{ duration: 0.5, ease: spring }} />
+                  </span>
+                  <b>{v.toFixed(1)}</b>
+                </div>
+              ))}
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
@@ -258,7 +260,7 @@ export function ScoreDetails() {
           {state.tenant.history === 'skipped' ? (
             <Button onClick={() => update((s) => ({ ...s, tenant: { ...s.tenant, history: 'linked' } }))}>Link my rent history</Button>
           ) : (
-            <Button variant="secondary" className="btn--outline-light" onClick={() => toast('Disputes go to a person, not the algorithm')}>
+            <Button variant="secondary" className="btn--plain" onClick={() => toast('Disputes go to a person, not the algorithm')}>
               Something looks wrong?
             </Button>
           )}

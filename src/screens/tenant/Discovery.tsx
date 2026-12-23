@@ -9,7 +9,7 @@ import { RealMap, screenToLngLat } from '../../components/RealMap';
 import { SwipeGallery } from '../../components/SwipeGallery';
 import { emojiFor } from '../../data/emoji';
 import { Calendar, formatDate, Overlay, RangeSlider } from '../../components/Inputs';
-import { costsFor, feed, lifestyleChips, lifestyleMatch, listingById, mapPins, peso, photos, type Listing, type MapPin } from '../../data/mock';
+import { costsFor, feed, lifestyleChips, lifestyleMatch, listingById, mapPins, peso, photos, ratingsFor, type Listing, type MapPin } from '../../data/mock';
 import { CostBreakdown, DualRating } from '../trust/Trust';
 import { useNav, useParams } from '../../nav/Navigator';
 import { PRICE_MAX, useStore } from '../../state/store';
@@ -159,7 +159,7 @@ export function MapView({ initialListing, openFilters = false }: { initialListin
           <p className="map-search__sub">
             Apartment / Studio
             <img src="/figma/dot-2.svg" width={2} height={2} alt="" />
-            {f.moveIn ? `From ${f.moveIn.replace(/, \d{4}$/, '')}` : 'Available Now'}
+            {f.moveIn ? `From ${f.moveIn.replace(/, \d{4}$/, '')}` : 'Available now'}
           </p>
         </div>
         <motion.button type="button" className="map-tool map-tool--filter" onClick={() => setFilters(true)} whileTap={{ scale: 0.9 }} aria-label="Filters">
@@ -232,12 +232,12 @@ function ListingSheet({ listing, onClose }: { listing: Listing; onClose: () => v
                     <img src="/figma/verified-badge.svg" width={19.86} height={19.86} alt="" />
                     <img className="verified-badge__check" src="/figma/verified-check.svg" width={12} height={12} alt="" />
                   </span>
-                  <span className="t-b2 c-grey">Verified Landlord</span>
+                  <span className="t-b2 c-grey">Verified landlord</span>
                 </span>
                 <span className="lsheet__rating">
                   <img src="/figma/icon-star-20.svg" width={20} height={20} alt="" />
                   <b>{listing.rating.toFixed(2)}</b>
-                  <span>place · {listing.landlord.rating.toFixed(2)} host</span>
+                  <span>({ratingsFor(listing).property.reviews})</span>
                 </span>
               </div>
               <p className="t-h4 c-primary">{listing.id === 'cozy-loft' ? 'Cozy Loft in Uptown Center, Manila' : listing.title}</p>
@@ -245,14 +245,14 @@ function ListingSheet({ listing, onClose }: { listing: Listing; onClose: () => v
             <p className="t-h2">{peso(listing.price)} / month</p>
           </div>
           <p className="lsheet__meta">
-            {/included/i.test(listing.inclusion) ? listing.inclusion : `${listing.inclusion} Included`}
+            {listing.id === 'cozy-loft' ? 'Water & electricity included' : listing.inclusion}
             <img src="/figma/dot-4.svg" width={4} height={4} alt="" />
-            {peso(costsFor(listing).moveIn)} at move-in
+            Up to {listing.maxOccupants ?? 4} occupants
           </p>
         </div>
         <div className="lsheet__cta">
           <motion.button type="button" className="pill-btn" whileTap={{ scale: 0.96 }} onClick={() => nav.push('viewListing', { params: { id: listing.id } })}>
-            View Details
+            View details
           </motion.button>
           <motion.button type="button" className="pill-btn pill-btn--primary" whileTap={{ scale: 0.96 }} onClick={apply}>
             {applied ? 'View application' : 'Apply now'}
@@ -267,7 +267,7 @@ type Filters = { moveIn: string | null; verifiedOnly: boolean; types: string[]; 
 const inPrice = (price: number, [lo, hi]: [number, number]) => price >= lo && (hi >= PRICE_MAX || price <= hi);
 
 const PLACE_TYPES = ['Studio', 'Condo', 'Apartment', 'Room for rent'];
-const VIBES = ['Near transit', 'City Center', 'Gym', 'Near Supermarket', 'Quiet', 'Nightlife', 'Security'];
+const VIBES = ['Near transit', 'City center', 'Gym', 'Near supermarket', 'Quiet', 'Nightlife', 'Security'];
 
 /** `Toggle / Option` — Default: white + Neutral/200 stroke · Active: Red/300 fill. */
 function ToggleOption({ label, on, onClick }: { label: string; on: boolean; onClick: () => void }) {
@@ -307,7 +307,7 @@ function FilterSheet({ open, onClose, onApply }: { open: boolean; onClose: () =>
             <div className="filters__group">
               <p className="filters__label">Move-in date</p>
               <div className="seg-control" role="tablist">
-                {['Available Now', 'On a later date'].map((t, i) => {
+                {['Available now', 'On a later date'].map((t, i) => {
                   const on = (i === 1) === later;
                   return (
                     <button key={t} type="button" role="tab" aria-selected={on} className={`seg-control__opt ${on ? 'is-on' : ''}`} onClick={() => setLater(i === 1)}>
@@ -430,10 +430,10 @@ export function ViewListing() {
   const applied = state.application.status !== 'none' && state.application.listingId === listing.id;
 
   const rooms = [
-    { img: '/figma/room-furnishing.webp', title: 'Furnishing Status', sub: 'Fully furnished' },
-    { img: '/figma/room-bedroom.webp', title: 'Bedroom', sub: isHero ? '4 Double Beds' : '2 Double Beds' },
+    { img: '/figma/room-furnishing.webp', title: 'Furnishing', sub: 'Fully furnished' },
+    { img: '/figma/room-bedroom.webp', title: 'Bedroom', sub: isHero ? '4 double beds' : '2 double beds' },
     { img: '/figma/room-bathroom.webp', title: 'Bathroom', sub: isHero ? '2 shared bathrooms' : '1 private bathroom' },
-    { img: '/figma/room-area.webp', title: 'Housing Area', sub: isHero ? '100 square meters' : '48 square meters' },
+    { img: '/figma/room-area.webp', title: 'Floor area', sub: isHero ? '100 square meters' : '48 square meters' },
   ];
 
   return (
@@ -485,7 +485,7 @@ export function ViewListing() {
             <div className="vl__sub">
               <p className="t-b1-semibold">{listing.location}</p>
               <p className="vl__beds">
-                {isHero ? '4 Double Beds' : '2 Double Beds'}
+                {isHero ? '4 double beds' : '2 double beds'}
                 <img src="/figma/dot-grey-4.svg" width={4} height={4} alt="" />
                 Shared bathroom
               </p>
@@ -512,7 +512,7 @@ export function ViewListing() {
                   <img src="/figma/icon-star-yellow-12.svg" width={12} height={12} alt="" />
                 </span>
                 <img src="/figma/dot-grey-4.svg" width={4} height={4} alt="" />
-                Verified Landlord
+                Verified landlord
               </p>
               <p className="landlord-row__name">{listing.landlord.name}</p>
             </div>
@@ -575,7 +575,7 @@ export function ViewListing() {
             <ul className="rules">
               <li>6 Months Minimum Lease Duration</li>
               <li>1 month advance, 1 month deposit</li>
-              <li>No Smoking</li>
+              <li>No smoking</li>
               <li>Avoid making noise at midnight</li>
             </ul>
           </div>

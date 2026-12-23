@@ -137,7 +137,7 @@ export function AddListing2() {
           <Options options={['Fully furnished', 'Semi', 'Unfurnished']} value={[d.furnishing]} onChange={(v) => v.length && set('furnishing', v[v.length - 1])} />
         </Group>
         <Group label="Amenities">
-          <Options options={['Air conditioning', 'Fast Wi-Fi', 'Washing machine', 'Parking', 'Pet-friendly', '24/7 Security']} value={d.amenities} onChange={(v) => set('amenities', v)} />
+          <Options options={['Air conditioning', 'Fast Wi-Fi', 'Washing machine', 'Parking', 'Pet-friendly', '24/7 security']} value={d.amenities} onChange={(v) => set('amenities', v)} />
         </Group>
       </motion.div>
     </LandlordFrame>
@@ -414,7 +414,7 @@ export function AddListingPublished() {
             <p className="applying__row">
               <span className="t-b2-medium">{peso(rent)}/month</span>
               <img src="/figma/dot-grey-4.svg" width={4} height={4} alt="" />
-              <span className="t-b2 c-grey">{d.occupants} Pax</span>
+              <span className="t-b2 c-grey">{d.occupants} occupants</span>
             </p>
             <p className="applying__row applying__row--small">
               {d.type} · {d.utilities.length ? `${d.utilities.join(' & ')} included` : 'Utilities not included'}

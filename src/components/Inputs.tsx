@@ -240,7 +240,7 @@ export function Calendar({ value, onChange }: { value: Date; onChange: (d: Date)
   );
 }
 
-export function DateSheet({ open, initial, onClose, onPick, cta = 'Select Date' }: { open: boolean; initial: Date; onClose: () => void; onPick: (d: Date) => void; cta?: string }) {
+export function DateSheet({ open, initial, onClose, onPick, cta = 'Select date' }: { open: boolean; initial: Date; onClose: () => void; onPick: (d: Date) => void; cta?: string }) {
   const [picked, setPicked] = useState(initial);
   return (
     <Overlay open={open} onClose={onClose}>
@@ -248,7 +248,7 @@ export function DateSheet({ open, initial, onClose, onPick, cta = 'Select Date' 
         <button type="button" className="date-sheet__close" onClick={onClose} aria-label="Close">
           <img src="/figma/icon-x.svg" width={32} height={32} alt="" />
         </button>
-        <p className="t-h1 date-sheet__title">Select Date</p>
+        <p className="t-h1 date-sheet__title">Select date</p>
         <Calendar value={picked} onChange={setPicked} />
         <motion.button type="button" className="btn btn--inverted" whileTap={{ scale: 0.97 }} onClick={() => onPick(picked)}>
           {cta}

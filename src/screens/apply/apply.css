@@ -17,21 +17,9 @@
 /* Card / Listing Application (pinned): kicker, 12, title/price stack (12 apart), 8, landlord row */
 .apply__head .applying__info {
   align-self: stretch;
-  gap: 12px;
-  padding: 8px 2px;
-}
-.apply__head .applying__kicker {
-  text-box: trim-both cap alphabetic;
-}
-.apply__head .applying__stack {
-  gap: 12px;
-}
-.apply__head .applying__stack .applying__row {
-  height: 10px;
 }
 .apply__head .applying__row--small {
   height: 20.5px;
-  margin-top: -4px;
 }
 .apply__head .applying__rating {
   display: inline-flex;
@@ -94,17 +82,18 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 4px 2px;
+  gap: 12px;
+  padding: 8px 2px;
 }
 .applying__kicker {
+  text-box: trim-both cap alphabetic;
   font: 400 10px/normal var(--font-body);
   color: var(--text-grey);
 }
 .applying__stack {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 12px;
 }
 .applying__title {
   white-space: nowrap;
@@ -115,9 +104,12 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  height: 10px;
   white-space: nowrap;
 }
 .applying__row--small {
+  height: 9px;
+  margin-top: -4px;
   font: 400 12px/20px var(--font-body);
   color: var(--text-grey);
 }
@@ -812,4 +804,13 @@
 }
 .apply__fields--review .afield:has(.amessage) {
   gap: 10px;
+}
+.applying__incl {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.applying__incl ~ * {
+  flex: none;
 }

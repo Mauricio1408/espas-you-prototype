@@ -1,7 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Screen } from '../../components/Chrome';
-import { Icon3D } from '../../components/Icon3D';
 import { Button, PhoneField, ProgressBar, TextAction, TitleBlock } from '../../components/Controls';
 import { toast } from '../../components/Feed';
 import { SuccessBadge } from '../../components/Success';
@@ -34,7 +33,7 @@ function ApplyingFor() {
           <p className="applying__row">
             <span className="t-b2-medium">{peso(l.price)}/month</span>
             <img src="/figma/dot-575757-4.svg" width={4} height={4} alt="" />
-            <span className="t-b2 c-grey">{l.maxOccupants ?? 4} Pax</span>
+            <span className="t-b2 c-grey">{l.maxOccupants ?? 4} occupants</span>
           </p>
         </div>
         <p className="applying__row applying__row--small">
@@ -105,9 +104,9 @@ function Field({ label, value, onChange, verified, prefix, inputMode, error }: {
 }
 
 const TIERS = [
-  { key: 'tight', label: 'Tight', emoji: '⚠️', min: 0 },
-  { key: 'stretch', label: 'Stretch', emoji: '🤏', min: 2 },
-  { key: 'good', label: 'Comfortable', emoji: '✅', min: 3 },
+  { key: 'tight', label: 'Tight', min: 0 },
+  { key: 'stretch', label: 'Stretch', min: 2 },
+  { key: 'good', label: 'Above benchmark', min: 3 },
 ] as const;
 const SCALE = 5; // track runs 0× → 5× rent
 
@@ -120,17 +119,16 @@ function Affordability({ income, rent }: { income: number; rent: number }) {
   const tier = [...TIERS].reverse().find((t) => ratio >= t.min) ?? TIERS[0];
   const pos = Math.min(ratio, SCALE) / SCALE;
   const copy = {
-    good: 'You meet the 3× guideline most landlords look for.',
+    good: 'Income is above this example benchmark. Requirements vary.',
     stretch: `Most landlords look for 3× rent (${peso(rent * 3)}). Your Reliability Score still counts in your favour.`,
     tight: `Below the 2× minimum. Add a co-earner or pick a listing under ${peso(Math.floor(income / 3 / 100) * 100)}.`,
   }[tier.key];
   return (
     <motion.div layout className={`afford afford--${tier.key}`}>
       <div className="afford__head">
-        <span className="afford__kicker">Rent affordability</span>
+        <span className="afford__kicker">Income-to-rent ratio</span>
         <AnimatePresence mode="popLayout" initial={false}>
           <motion.span key={tier.key} className="afford__pill" initial={{ scale: 0.7, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.7, opacity: 0 }} transition={{ type: 'spring', stiffness: 500, damping: 28 }}>
-            <Icon3D emoji={tier.emoji} />
             {tier.label}
           </motion.span>
         </AnimatePresence>
@@ -139,7 +137,7 @@ function Affordability({ income, rent }: { income: number; rent: number }) {
         <motion.span key={ratio.toFixed(1)} className="afford__ratio" initial={{ y: 8, opacity: 0 }} animate={{ y: 0, opacity: 1 }}>
           {income ? ratio.toFixed(1) : '—'}×
         </motion.span>
-        <span className="afford__of">your monthly rent</span>
+        <span className="afford__of">monthly rent in income</span>
       </p>
       <div className="afford__track" role="meter" aria-valuemin={0} aria-valuemax={SCALE} aria-valuenow={Number(ratio.toFixed(1))} aria-label="Income to rent ratio">
         {TIERS.map((t, i) => {
@@ -152,7 +150,7 @@ function Affordability({ income, rent }: { income: number; rent: number }) {
       <div className="afford__scale">
         <span style={{ left: 0 }}>0×</span>
         <span style={{ left: '40%' }}>2×</span>
-        <span className="is-guide" style={{ left: '60%' }}>3× guideline</span>
+        <span className="is-guide" style={{ left: '60%' }}>3× benchmark</span>
         <span style={{ left: '100%' }}>5×</span>
       </div>
       <div className="afford__foot">
@@ -201,7 +199,7 @@ export function Apply1() {
         <Field label="Full name" value={a.name} onChange={set('name')} verified />
         <PhoneField label="Contact number" value={a.phone.replace(/^\+63\s?/, '')} onChange={(v) => set('phone')(`+63 ${v}`)} error={phoneErr} />
         <Field label="Email address" value={a.email} onChange={set('email')} inputMode="email" error={emailErr} />
-        <Field label="Current Address" value={a.address} onChange={set('address')} />
+        <Field label="Current address" value={a.address} onChange={set('address')} />
         <Dropdown label="Occupants" options={['1 adult', '1 adult + pet', '2 adults', '2 adults + child']} value={a.occupants} onChange={set('occupants')} />
       </motion.div>
       <StepButtons
@@ -236,10 +234,10 @@ export function Apply2() {
   return (
     <ApplyFrame step={2}>
       <motion.div {...rise()}>
-        <TitleBlock subtitle="2 / 4" title="Work & Income" description="Landlords use this to check affordability" />
+        <TitleBlock subtitle="2 / 4" title="Work & income" description="Landlords use this to check affordability" />
       </motion.div>
       <motion.div className="apply__fields" {...rise(0.06)}>
-        <Dropdown label="Employment Status" options={['Employed', 'Self-employed', 'Freelancer', 'Student']} value={status} onChange={setStatus} />
+        <Dropdown label="Employment status" options={['Employed', 'Self-employed', 'Freelancer', 'Student']} value={status} onChange={setStatus} />
         <Field label="Employer / Company" value={w.employer} onChange={(v) => setW({ ...w, employer: v })} />
         <Field label="Job title" value={w.jobTitle} onChange={(v) => setW({ ...w, jobTitle: v })} />
         <Field
@@ -355,9 +353,9 @@ export function Apply3() {
         <TitleBlock subtitle="3 / 4" title="Upload documents" description="Only the landlord of this listing can see these" />
       </motion.div>
       <motion.div className="apply__docs" {...rise(0.06)}>
-        <DocRow title="Valid government ID" sub="Driver's License • Uploaded Aug 2" done={docs.id} onUpload={() => setDoc('id', true)} onReplace={() => setDoc('id', false)} />
-        <DocRow title="Proof of Income" sub={docs.payslip ? 'Payslip (3 months) • Uploaded just now' : 'Payslip or bank statement • Last 3 months'} done={docs.payslip} onUpload={() => { setDoc('payslip', true); toast('Payslip uploaded'); }} onReplace={() => setDoc('payslip', false)} />
-        <DocRow title="Employment Certificate" sub={cert ? 'Certificate • Uploaded just now' : 'Speeds up landlord approval • Last 3 months'} done={cert} optional onUpload={() => setCert(true)} onReplace={() => setCert(false)} />
+        <DocRow title="Valid government ID" sub="Driver's license • Uploaded Aug 2" done={docs.id} onUpload={() => setDoc('id', true)} onReplace={() => setDoc('id', false)} />
+        <DocRow title="Proof of income" sub={docs.payslip ? 'Payslip (3 months) • Uploaded just now' : 'Payslip or bank statement • Last 3 months'} done={docs.payslip} onUpload={() => { setDoc('payslip', true); toast('Payslip uploaded'); }} onReplace={() => setDoc('payslip', false)} />
+        <DocRow title="Employment certificate" sub={cert ? 'Certificate • Uploaded just now' : 'Speeds up landlord approval • Last 3 months'} done={cert} optional onUpload={() => setCert(true)} onReplace={() => setCert(false)} />
         <div className="income-card is-good income-card--small">
           <img src="/figma/icon-shield.svg" width={28} height={28} alt="" />
           <p className="income-card__note">
@@ -415,7 +413,7 @@ export function Apply4() {
       update((s) => ({
         ...s,
         application: { ...s.application, moveIn: moveIn ?? s.application.moveIn, message, status: 'submitted', submittedAt: 'Today, 9:41 AM' },
-        landlord: { ...s.landlord, decisions: { ...s.landlord.decisions, juan: 'In Review' } },
+        landlord: { ...s.landlord, decisions: { ...s.landlord.decisions, juan: 'Under review' } },
         conversation: [{ from: 'juan' as const, text: message }, ...s.conversation.slice(1)],
       }));
       nav.push('apply5', { transition: 'smart' });
@@ -425,7 +423,7 @@ export function Apply4() {
   return (
     <ApplyFrame step={4}>
       <motion.div {...rise()}>
-        <TitleBlock subtitle="4 / 4" title="Review & Submit" description="Shiela will see exactly this." />
+        <TitleBlock subtitle="4 / 4" title="Review & submit" description="Shiela will see exactly this." />
       </motion.div>
       <motion.div className="apply__fields apply__fields--review" {...rise(0.06)}>
         <ReviewCard
@@ -455,7 +453,7 @@ export function Apply4() {
             ['Employment cert.', 'Not added'],
           ]}
         />
-        <DateField label="Preferred Move-in Date" value={moveIn} onChange={setMoveIn} />
+        <DateField label="Preferred move-in date" value={moveIn} onChange={setMoveIn} />
         <label className="afield tappable">
           <span className="afield__label">
             <span className="t-b1 c-grey">Message to landlord (optional)</span>

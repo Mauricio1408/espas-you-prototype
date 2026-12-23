@@ -131,7 +131,7 @@ export function Start() {
             </div>
           </div>
           <motion.div {...rise(0.5)}>
-            <Button onClick={() => nav.push('signInOptions')}>Get Started</Button>
+            <Button onClick={() => nav.push('signInOptions')}>Get started</Button>
           </motion.div>
         </div>
       </div>
@@ -205,7 +205,7 @@ export function SignInOptions() {
           Continue with Facebook
         </AuthOption>
         <AuthOption className="auth-option--mobile" icon={<img src="/figma/icon-phone-white.svg" width={28} height={28} alt="" />} onClick={() => nav.push('logIn')} busy={false} delay={0.36}>
-          Use Mobile Number
+          Use mobile number
         </AuthOption>
       </div>
     </Screen>
@@ -275,13 +275,13 @@ export function LogIn() {
         <div className="auth-form__fields">
           <TextField label="Username / Email / Mobile" value={id} onChange={(e) => setId(e.target.value)} error={idError} autoComplete="username" />
           <PasswordField label="Password" value={pw} onChange={(e) => setPw(e.target.value)} error={pwError} autoComplete="current-password" />
-          <Button type="submit">{busy === 'form' ? <Spinner /> : 'Log In'}</Button>
+          <Button type="submit">{busy === 'form' ? <Spinner /> : 'Log in'}</Button>
         </div>
         <SocialRow onPick={run} busy={busy} />
         <p className="auth-form__switch t-b1">
           No account yet?{' '}
           <button type="button" className="t-b1-semibold underline" onClick={() => nav.push('signUp')}>
-            Sign Up
+            Sign up
           </button>
         </p>
       </motion.form>
@@ -332,8 +332,8 @@ export function SignUp() {
         <div className="auth-form__fields">
           <TextField label="Username / Email / Mobile" value={id} onChange={(e) => setId(e.target.value)} error={idError} autoComplete="username" />
           <PasswordField label="Password" value={pw} onChange={(e) => setPw(e.target.value)} error={pwError} autoComplete="new-password" />
-          <PasswordField label="Confirm Password" value={pw2} onChange={(e) => setPw2(e.target.value)} error={pw2Error} autoComplete="new-password" />
-          <Button type="submit">{busy === 'form' ? <Spinner /> : 'Sign Up'}</Button>
+          <PasswordField label="Confirm password" value={pw2} onChange={(e) => setPw2(e.target.value)} error={pw2Error} autoComplete="new-password" />
+          <Button type="submit">{busy === 'form' ? <Spinner /> : 'Sign up'}</Button>
         </div>
         <SocialRow onPick={run} busy={busy} />
         <button type="button" className="auth-form__switch t-b1-semibold underline" onClick={() => nav.push('logIn')}>
