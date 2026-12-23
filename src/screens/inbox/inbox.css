@@ -718,6 +718,13 @@
   height: 12px;
   margin-top: -4px; /* 8 between the price and meta rows */
 }
+/* Inclusions and ratings each get a line, so the card grows past its fixed 120 */
+.approved__body .applying--tall {
+  height: auto;
+}
+.applying--tall .applying__title {
+  flex: none;
+}
 .applying__rating {
   display: inline-flex;
   align-items: center;

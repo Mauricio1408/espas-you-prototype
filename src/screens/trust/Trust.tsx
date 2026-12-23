@@ -62,15 +62,16 @@ export function ScoreRing({ result, size = 132 }: { result: ScoreResult; size?: 
 /** What the score is made of — the same list tenants and landlords see. */
 export function ScoreFactors({ result, who = 'you' }: { result: ScoreResult; who?: string }) {
   if (result.kind === 'building') {
+    const left = result.needed - result.payments;
     return (
       <div className="factors">
         <div className="factor factor--note">
           <b>No score yet, and that’s fine</b>
           <p>
-            {who === 'you' ? 'You need' : `${who} needs`} {MIN_PAYMENTS} months of rent on record before a number appears. Until then landlords see “Building history”, never a low score.
+            {who === 'you' ? 'You need' : `${who} needs`} {MIN_PAYMENTS} rent payments on record before we show a number. Until then, landlords see “Building history”, never a zero.
           </p>
         </div>
-        <Factor title="Rent payments on record" value={`${result.payments} of ${result.needed}`} tone="neutral" sub="Link past receipts or pay through Espas.you" />
+        <Factor title="Payments on record" value={`${result.payments} of ${result.needed}`} tone="neutral" sub={`${['No', 'One', 'Two', 'Three'][left] ?? left} more on-time ${left === 1 ? 'month' : 'months'} and ${who === 'you' ? 'your' : 'the'} score appears`} />
         <Factor title="Identity" value="Verified" tone="good" sub="Shown beside the score, not part of it" />
       </div>
     );
@@ -258,7 +259,7 @@ export function ScoreDetails() {
 
         <div className="trust__cta">
           {state.tenant.history === 'skipped' ? (
-            <Button onClick={() => update((s) => ({ ...s, tenant: { ...s.tenant, history: 'linked' } }))}>Link my rent history</Button>
+            <Button onClick={() => update((s) => ({ ...s, tenant: { ...s.tenant, history: 'linked' } }))}>Link past rent</Button>
           ) : (
             <Button variant="secondary" className="btn--plain" onClick={() => toast('Disputes go to a person, not the algorithm')}>
               Something looks wrong?

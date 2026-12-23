@@ -78,7 +78,7 @@ export const listings = {
     rating: 4.86,
     reviews: 426,
     image: '/figma/listing-hero.webp',
-    status: 'Ready to move in',
+    status: 'Available now',
     landlord: landlords.shiela,
     gallery: ['/figma/listing-hero.webp', photos.aptWarmWood, photos.bathroom, photos.loftWindows],
     maxOccupants: 6,
@@ -93,7 +93,7 @@ export const listings = {
     rating: 4.7,
     reviews: 210,
     image: photos.loftBalcony,
-    // No status label: Figma's Best Picks card for this listing shows none.
+    // No status label: Figma's Rentals near you card for this listing shows none.
     landlord: landlords.shiela,
     pin: { x: 30, y: 30 },
   }),
@@ -102,11 +102,11 @@ export const listings = {
     title: '2-Bedroom Apartment',
     location: 'Apartment in Quezon City, Philippines',
     price: 16500,
-    inclusion: 'Water & WiFi included',
+    inclusion: 'Water & Wi-Fi included',
     rating: 4.9,
     reviews: 154,
     image: photos.studioWhite,
-    status: 'Ready to move in',
+    status: 'Available now',
     landlord: landlords.annaLee,
     pin: { x: 74, y: 28 },
   }),
@@ -119,7 +119,7 @@ export const listings = {
     rating: 4.5,
     reviews: 97,
     image: photos.studioMinimal,
-    status: 'Move-in Ready',
+    status: 'Available now',
     landlord: landlords.carlos,
     pin: { x: 70, y: 62 },
   }),
@@ -132,7 +132,7 @@ export const listings = {
     rating: 4.6,
     reviews: 61,
     image: photos.aptWarmWood,
-    status: 'Move-in ready September',
+    status: 'Available in September',
     landlord: landlords.annaLee,
     pin: { x: 22, y: 58 },
   }),
@@ -145,7 +145,7 @@ export const listings = {
     rating: 4.8,
     reviews: 203,
     image: photos.aptOpenPlan,
-    // No status label (as in Figma's Move-in Ready card).
+    // No status label (as in Figma's Move-in availability card).
     landlord: landlords.carlos,
   }),
   cottage: L({
@@ -157,7 +157,7 @@ export const listings = {
     rating: 4.6,
     reviews: 45,
     image: photos.houseGarden,
-    status: 'Immediate occupancy',
+    status: 'Available now',
     landlord: landlords.annaLee,
   }),
   cityApt: L({
@@ -169,7 +169,7 @@ export const listings = {
     rating: 4.9,
     reviews: 77,
     image: photos.aptClassic,
-    status: 'Immediate Move-In',
+    status: 'Available now',
     landlord: landlords.shiela,
   }),
   studioLoft: L({
@@ -181,7 +181,7 @@ export const listings = {
     rating: 4.2,
     reviews: 33,
     image: photos.bathroom,
-    status: 'Immediate Move-In',
+    status: 'Available now',
     landlord: landlords.carlos,
   }),
   familyHouse: L({
@@ -193,7 +193,7 @@ export const listings = {
     rating: 4.8,
     reviews: 112,
     image: photos.houseDusk,
-    status: 'Move in November',
+    status: 'Available in November',
     landlord: landlords.annaLee,
   }),
   luxuryCondo: L({
@@ -201,11 +201,11 @@ export const listings = {
     title: 'Luxury Condo Suite',
     location: 'Condo in BGC, Philippines',
     price: 50000,
-    inclusion: 'Gym & pool access',
+    inclusion: 'Gym and pool access',
     rating: 4.9,
     reviews: 300,
     image: photos.housePool,
-    status: 'Move in November',
+    status: 'Available in November',
     landlord: landlords.carlos,
   }),
   downtownStudio: L({
@@ -213,11 +213,11 @@ export const listings = {
     title: 'Cozy Downtown Studio',
     location: 'Studio in Manila City, Philippines',
     price: 15000,
-    inclusion: 'Near metros & cafes',
+    inclusion: 'Near transit and cafes',
     rating: 4.3,
     reviews: 52,
     image: photos.studioWhite,
-    status: 'Immediate move-in',
+    status: 'Available now',
     landlord: landlords.shiela,
   }),
   familyApt: L({
@@ -237,7 +237,7 @@ export const listings = {
     title: 'Modern Loft with City View',
     location: 'Loft in Makati, Philippines',
     price: 15000,
-    inclusion: 'Parking lot included',
+    inclusion: 'Parking included',
     rating: 4.5,
     reviews: 41,
     image: photos.loftWindows,
@@ -253,7 +253,7 @@ export const listings = {
     rating: 4.92,
     reviews: 88,
     image: '/figma/listing-modern-studio.webp', // Figma Favorites photo
-    status: 'Ready to move in',
+    status: 'Available now',
     landlord: landlords.carlos,
     maxOccupants: 2,
   }),
@@ -262,11 +262,11 @@ export const listings = {
     title: 'Spacious 3BR Apartment',
     location: 'Apartment in Pasig, Philippines',
     price: 45000,
-    inclusion: 'Gym & pool access',
+    inclusion: 'Gym and pool access',
     rating: 4.78,
     reviews: 132,
     image: '/figma/listing-spacious-3br.webp', // Figma Favorites photo
-    status: 'Ready to move in',
+    status: 'Available now',
     landlord: landlords.annaLee,
     maxOccupants: 8,
   }),
@@ -275,7 +275,7 @@ export const listings = {
     title: 'Sunny 2-Bedroom Apartment',
     location: 'Apartment in Manila City, Philippines',
     price: 16500,
-    inclusion: 'Water & WiFi included',
+    inclusion: 'Water & Wi-Fi included',
     rating: 4.9,
     reviews: 154,
     image: photos.aptWarmWood,
@@ -292,16 +292,16 @@ export const peso = (n: number) => `₱${n.toLocaleString('en-PH')}`;
 
 export const lifestyleChips = [
   { emoji: '🏢', label: 'Urban' },
-  { emoji: '🌳', label: 'Far from City' },
+  { emoji: '🌳', label: 'Outside the city' },
   { emoji: '💸', label: 'Zero deposit' },
-  { emoji: '🐾', label: 'Pet Friendly' },
+  { emoji: '🐾', label: 'Pet-friendly' },
 ];
 
 export const feed = [
-  { title: 'Best Picks Around You', items: [listings.cozyLoft, listings.spaciousLoft, listings.twoBedApt, listings.studioGym] },
-  { title: 'Move-in Ready', items: [listings.studioPark, listings.condo3br, listings.cottage, listings.cityApt] },
-  { title: 'Top Rated Landlords', items: [listings.studioLoft, listings.familyHouse, listings.luxuryCondo, listings.cozyLoft] },
-  { title: 'Below ₱16,000/month', items: [listings.downtownStudio, listings.familyApt, listings.cityViewLoft, listings.studioPark] },
+  { title: 'Rentals near you', items: [listings.cozyLoft, listings.spaciousLoft, listings.twoBedApt, listings.studioGym] },
+  { title: 'Move-in availability', items: [listings.studioPark, listings.condo3br, listings.cottage, listings.cityApt] },
+  { title: 'Top-rated landlords', items: [listings.studioLoft, listings.familyHouse, listings.luxuryCondo, listings.cozyLoft] },
+  { title: 'More rentals to explore', items: [listings.downtownStudio, listings.familyApt, listings.cityViewLoft, listings.studioPark] },
 ];
 
 export const defaultFavorites = ['cozy-loft', 'spacious-3br', 'river-studio'];
@@ -369,7 +369,7 @@ export const preferenceTags = [
   '💸 Affordable',
   '🌃 Nightlife',
   '🛡️ Security',
-  '✅ Verified Landlord',
+  '✅ Verified landlord',
 ];
 
 /** Personas — Content Data stub is the source of truth. */
@@ -416,7 +416,7 @@ const mapOnly = {
     rating: 4.71,
     reviews: 58,
     image: photos.aptClassic,
-    status: 'Ready to move in',
+    status: 'Available now',
     landlord: landlords.annaLee,
     maxOccupants: 2,
   }),
@@ -429,7 +429,7 @@ const mapOnly = {
     rating: 4.64,
     reviews: 37,
     image: photos.houseGarden,
-    status: 'Ready to move in',
+    status: 'Available now',
     landlord: landlords.carlos,
     maxOccupants: 2,
   }),
@@ -442,7 +442,7 @@ const mapOnly = {
     rating: 4.8,
     reviews: 112,
     image: photos.loftWindows,
-    status: 'Move in September',
+    status: 'Available in September',
     landlord: landlords.annaLee,
     maxOccupants: 3,
   }),
@@ -455,7 +455,7 @@ const mapOnly = {
     rating: 4.9,
     reviews: 64,
     image: photos.houseDusk,
-    status: 'Ready to move in',
+    status: 'Available now',
     landlord: landlords.carlos,
     maxOccupants: 5,
   }),
@@ -487,9 +487,9 @@ export const mapPins: MapPin[] = [
 /** Lifestyle chips on the dashboard filter the feed. */
 export const lifestyleMatch: Record<string, (l: Listing) => boolean> = {
   Urban: (l) => /Manila|Makati|BGC|Ortigas|Quezon|Pasig/.test(l.location),
-  'Far from City': (l) => /Tagaytay|Cavite|Marikina/.test(l.location),
+  'Outside the city': (l) => /Tagaytay|Cavite|Marikina/.test(l.location),
   'Zero deposit': (l) => ['2br-apt', 'studio-park', 'downtown-studio', 'city-apt', 'cottage'].includes(l.id),
-  'Pet Friendly': (l) => /pet/i.test(l.inclusion) || ['cozy-loft', 'cottage', 'family-house'].includes(l.id),
+  'Pet-friendly': (l) => /pet/i.test(l.inclusion) || ['cozy-loft', 'cottage', 'family-house'].includes(l.id),
 };
 
 /* ---------- Dual ratings + cost transparency ---------- */

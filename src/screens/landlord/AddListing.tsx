@@ -399,7 +399,7 @@ export function AddListingPublished() {
         <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.35, duration: 0.5, ease: spring }}>
           <h1 className="t-title-3">Your listing is live!</h1>
           <p className="t-h4-regular c-grey approved__sub">
-            Visible now to <CountUp to={38} delay={0.6} duration={1.2} /> matching renters in {d.city}.
+            <CountUp to={38} delay={0.6} duration={1.2} /> renters in {d.city} match this listing.
           </p>
         </motion.div>
         <motion.div className="applying" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.45, duration: 0.5, ease: spring }}>
@@ -408,7 +408,7 @@ export function AddListingPublished() {
           </div>
           <div className="applying__info">
             <p className="applying__kicker al-live">
-              <i /> Active · Verified landlord badge applied
+              <i /> Active · Verified landlord
             </p>
             <p className="t-b1-semibold c-primary applying__title">{d.title}</p>
             <p className="applying__row">

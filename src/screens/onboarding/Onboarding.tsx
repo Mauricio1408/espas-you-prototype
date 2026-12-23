@@ -91,12 +91,12 @@ export function RoleSelection({ initialRole = null }: { initialRole?: Role | nul
   return (
     <StepFrame step={1} backAt={initialRole === 'landlord' ? [32, 83] : [28, 83]} cta={<PrimaryWithSkip label="Next" onPrimary={next} onSkip={nav.back} />}>
       <motion.div className="step__title" {...rise()}>
-        <TitleBlock subtitle="1 / 5" title="How will you be using Espas.you?" description="Choose among the options below." />
+        <TitleBlock subtitle="1 / 5" title="How will you be using Espas.you?" description="Choose an option below." />
       </motion.div>
       <motion.div className="role__options" {...rise(0.08)}>
         <motion.div className="role__options-inner" role="radiogroup" animate={shake}>
-          <RadioCard label="I’m looking for a place to crash in" selected={role === 'tenant'} onSelect={() => setRole('tenant')} />
-          <RadioCard label="I want to enlist my property" selected={role === 'landlord'} onSelect={() => setRole('landlord')} />
+          <RadioCard label="I’m looking for a place to rent" selected={role === 'tenant'} onSelect={() => setRole('tenant')} />
+          <RadioCard label="I want to list my property" selected={role === 'landlord'} onSelect={() => setRole('landlord')} />
         </motion.div>
       </motion.div>
       <AnimatePresence>
@@ -132,9 +132,9 @@ export function TenantLocation() {
   };
 
   return (
-    <StepFrame step={2} cta={<PrimaryWithSkip label="Yes, go ahead" skipLabel="No, Skip it" onPrimary={() => setAsking(true)} onSkip={() => nav.push('tenantBasicInfo')} />}>
+    <StepFrame step={2} cta={<PrimaryWithSkip label="Yes, go ahead" skipLabel="Skip for now" onPrimary={() => setAsking(true)} onSkip={() => nav.push('tenantBasicInfo')} />}>
       <motion.div className="step__title" {...rise()}>
-        <TitleBlock subtitle="2 / 5" title="Do you mind sharing your location?" description="We’ll use it to find the best nearby spaces — nothing more, promise!" />
+        <TitleBlock subtitle="2 / 5" title="Do you mind sharing your location?" description="Share your location to find nearby rentals." />
       </motion.div>
       <AnimatePresence>
         {located && (
@@ -182,7 +182,7 @@ export function TenantBasicInfo() {
     <ScrollStepFrame step={3}>
       <div className="basic-info">
         <motion.div {...rise()}>
-          <TitleBlock subtitle="3 / 5" title="Tailor your preferences and needs." description="To help us find the best place fit for your needs." />
+          <TitleBlock subtitle="3 / 5" title="Set your rental preferences" description="Help us suggest rentals that fit your needs." />
         </motion.div>
         <motion.div className="basic-info__fields" {...rise(0.08)}>
           <RangeSlider value={budget} onChange={setBudget} />
@@ -217,7 +217,7 @@ export function TenantPreferences() {
     <ScrollStepFrame step={4} backAt={[27, 87]}>
       <div className="prefs">
         <motion.div {...rise()}>
-          <TitleBlock subtitle="4 / 5" title="What are you interested in?" description="It helps us match you with the right spaces — promise, no spam." />
+          <TitleBlock subtitle="4 / 5" title="What matters in your next home?" description="Choose preferences to help us suggest suitable rentals." />
         </motion.div>
         <div className="prefs__chips">
           {preferenceTags.map((t, i) => {
@@ -296,9 +296,9 @@ export function NotificationsStep({ next, role }: { next: ScreenId; role: Role }
     >
       <motion.div className="step__title" style={role === 'landlord' ? { top: 183 } : undefined} {...rise()}>
         {role === 'landlord' ? (
-          <TitleBlock subtitle="5 / 5" title="Lastly, we'll need to get you notified." description="So you never miss a message from a prospective tenant." />
+          <TitleBlock subtitle="5 / 5" title="Would you like notifications?" description="Get notified about messages from prospective tenants." />
         ) : (
-          <TitleBlock subtitle="5 / 5" title="Lastly, we’ll need to get you notified." description="It helps us match you with the right spaces near you. Promise, no spam." />
+          <TitleBlock subtitle="5 / 5" title="Would you like notifications?" description="Get updates on rentals, messages, and applications." />
         )}
       </motion.div>
       <SystemAlert

@@ -17,7 +17,7 @@ export function RangeSlider({
   min = 0,
   max = 20000,
   step = 500,
-  label = 'Budget (₱)',
+  label = 'Monthly rent budget (₱)',
   ticks = ['0', '5,000', '10,000', '15,000', '20,000+'],
   name = 'budget',
 }: {
@@ -301,7 +301,7 @@ export function Dropdown({ label, options, value, onChange }: { label: string; o
     <div className="labelled">
       <p className="t-b1 labelled__label">{label}</p>
       <motion.button type="button" className="select-pill" aria-expanded={open} onClick={() => setOpen((o) => !o)} whileTap={{ scale: 0.98 }}>
-        <span className={value ? '' : 'c-grey'}>{value ?? 'Choose from the options'}</span>
+        <span className={value ? '' : 'c-grey'}>{value ?? 'Select an option'}</span>
         <motion.img src="/figma/icon-chevron-down.svg" width={24} height={24} alt="" animate={{ rotate: open ? 180 : 0 }} transition={{ duration: 0.25, ease: spring }} />
       </motion.button>
       <AnimatePresence initial={false}>

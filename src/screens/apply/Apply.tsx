@@ -193,7 +193,7 @@ export function Apply1() {
   return (
     <ApplyFrame step={1}>
       <motion.div {...rise()}>
-        <TitleBlock subtitle="1 / 4" title="About you" description="Details are pre-filled from your verified profile." />
+        <TitleBlock subtitle="1 / 4" title="About you" description="Pre-filled from your profile. Check your details." />
       </motion.div>
       <motion.div className="apply__fields" {...rise(0.06)}>
         <Field label="Full name" value={a.name} onChange={set('name')} verified />
@@ -238,10 +238,10 @@ export function Apply2() {
       </motion.div>
       <motion.div className="apply__fields" {...rise(0.06)}>
         <Dropdown label="Employment status" options={['Employed', 'Self-employed', 'Freelancer', 'Student']} value={status} onChange={setStatus} />
-        <Field label="Employer / Company" value={w.employer} onChange={(v) => setW({ ...w, employer: v })} />
+        <Field label="Employer or company" value={w.employer} onChange={(v) => setW({ ...w, employer: v })} />
         <Field label="Job title" value={w.jobTitle} onChange={(v) => setW({ ...w, jobTitle: v })} />
         <Field
-          label="Monthly income (In Pesos)"
+          label="Monthly income (₱)"
           prefix="₱"
           value={w.income ? `${w.income}.00` : ''}
           inputMode="numeric"
@@ -344,22 +344,21 @@ export function Apply3() {
   const [cert, setCert] = useState(false);
   const [tried, setTried] = useState(false);
   const ready = docs.id && docs.payslip;
-  const ratio = Number(state.application.work.income.replace(/[^\d]/g, '')) / listingById(state.application.listingId).price;
   const setDoc = (k: 'id' | 'payslip', v: boolean) => update((s) => ({ ...s, application: { ...s.application, docs: { ...s.application.docs, [k]: v } } }));
 
   return (
     <ApplyFrame step={3}>
       <motion.div {...rise()}>
-        <TitleBlock subtitle="3 / 4" title="Upload documents" description="Only the landlord of this listing can see these" />
+        <TitleBlock subtitle="3 / 4" title="Upload documents" description="Upload documents for this application." />
       </motion.div>
       <motion.div className="apply__docs" {...rise(0.06)}>
         <DocRow title="Valid government ID" sub="Driver's license • Uploaded Aug 2" done={docs.id} onUpload={() => setDoc('id', true)} onReplace={() => setDoc('id', false)} />
         <DocRow title="Proof of income" sub={docs.payslip ? 'Payslip (3 months) • Uploaded just now' : 'Payslip or bank statement • Last 3 months'} done={docs.payslip} onUpload={() => { setDoc('payslip', true); toast('Payslip uploaded'); }} onReplace={() => setDoc('payslip', false)} />
-        <DocRow title="Employment certificate" sub={cert ? 'Certificate • Uploaded just now' : 'Speeds up landlord approval • Last 3 months'} done={cert} optional onUpload={() => setCert(true)} onReplace={() => setCert(false)} />
+        <DocRow title="Employment certificate" sub={cert ? 'Certificate • Uploaded just now' : 'Supports the landlord’s review • Last 3 months'} done={cert} optional onUpload={() => setCert(true)} onReplace={() => setCert(false)} />
         <div className="income-card is-good income-card--small">
           <img src="/figma/icon-shield.svg" width={28} height={28} alt="" />
           <p className="income-card__note">
-            {ratio >= 3 ? 'Your income meets the 3x monthly rent guideline most landlords look for.' : 'Your income is under the 3x guideline. Your Reliability Score still counts in your favour.'}
+            Review the Privacy Policy for document handling details.
           </p>
         </div>
       </motion.div>
@@ -423,7 +422,7 @@ export function Apply4() {
   return (
     <ApplyFrame step={4}>
       <motion.div {...rise()}>
-        <TitleBlock subtitle="4 / 4" title="Review & submit" description="Shiela will see exactly this." />
+        <TitleBlock subtitle="4 / 4" title="Review & submit" description="Review what you’ll share with Shiela." />
       </motion.div>
       <motion.div className="apply__fields apply__fields--review" {...rise(0.06)}>
         <ReviewCard
@@ -487,7 +486,7 @@ export function Apply5() {
   const l = listingById(state.application.listingId);
   const steps = [
     { title: 'Submitted', sub: state.application.submittedAt ?? 'Today, 9:41 AM', state: 'done' },
-    { title: 'Under review', sub: 'Landlord is checking your details', state: 'current' },
+    { title: 'Awaiting review', sub: 'Waiting for landlord review', state: 'current' },
     { title: 'Decision', sub: "You'll get a notification either way", state: 'todo' },
   ] as const;
 
@@ -497,7 +496,7 @@ export function Apply5() {
       <div className="sent__body">
         <motion.div {...rise(0.35)}>
           <h1 className="t-title-3">Application sent!</h1>
-          <p className="t-h4-regular c-grey sent__sub">{l.landlord.name.split(' ').slice(0, 2).join(' ')} usually replies within a day.</p>
+          <p className="t-h4-regular c-grey sent__sub">Track your application or message {l.landlord.name.split(' ').slice(0, 2).join(' ')}.</p>
         </motion.div>
         <motion.div className="timeline" {...rise(0.45)}>
           {steps.map((s, i) => (

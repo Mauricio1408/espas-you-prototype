@@ -126,7 +126,7 @@ export function Start() {
                 <motion.span {...rise(0.25)}>your journey</motion.span>
               </h1>
               <motion.p className="t-h4-medium start__desc" {...rise(0.38)}>
-                Discover comfort, tradition, and a place just for you.
+                Find a rental that fits your needs.
               </motion.p>
             </div>
           </div>
@@ -273,7 +273,7 @@ export function LogIn() {
         }}
       >
         <div className="auth-form__fields">
-          <TextField label="Username / Email / Mobile" value={id} onChange={(e) => setId(e.target.value)} error={idError} autoComplete="username" />
+          <TextField label="Username, email, or mobile" value={id} onChange={(e) => setId(e.target.value)} error={idError} autoComplete="username" />
           <PasswordField label="Password" value={pw} onChange={(e) => setPw(e.target.value)} error={pwError} autoComplete="current-password" />
           <Button type="submit">{busy === 'form' ? <Spinner /> : 'Log in'}</Button>
         </div>
@@ -330,7 +330,7 @@ export function SignUp() {
         }}
       >
         <div className="auth-form__fields">
-          <TextField label="Username / Email / Mobile" value={id} onChange={(e) => setId(e.target.value)} error={idError} autoComplete="username" />
+          <TextField label="Username, email, or mobile" value={id} onChange={(e) => setId(e.target.value)} error={idError} autoComplete="username" />
           <PasswordField label="Password" value={pw} onChange={(e) => setPw(e.target.value)} error={pwError} autoComplete="new-password" />
           <PasswordField label="Confirm password" value={pw2} onChange={(e) => setPw2(e.target.value)} error={pw2Error} autoComplete="new-password" />
           <Button type="submit">{busy === 'form' ? <Spinner /> : 'Sign up'}</Button>

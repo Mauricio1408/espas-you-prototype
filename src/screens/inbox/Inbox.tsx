@@ -259,7 +259,7 @@ export function Favorites() {
   const [sortAsc, setSortAsc] = useState(false);
   const saved = state.favorites.map(listingById);
   const shown = saved
-    .filter((l) => (tab === 'Available now' ? /ready|immediate/i.test(l.status ?? '') : tab === 'Price drop' ? l.price <= 22000 : true))
+    .filter((l) => (tab === 'Available now' ? l.status === 'Available now' : tab === 'Price drop' ? l.price <= 22000 : true))
     .sort((a, b) => (sortAsc ? a.price - b.price : 0));
 
   const remove = (id: string) => {
@@ -609,7 +609,7 @@ export function Account() {
           <div className="profile-card__stats">
             <button type="button" onClick={() => nav.push('scoreDetails')}>
               <b>{score.kind === 'scored' ? score.score : 'New'}</b>
-              <span>{score.kind === 'scored' ? `Score · ${score.band}` : 'Building history'}</span>
+              <span>{score.kind === 'scored' ? 'Reliability score' : 'Building history'}</span>
             </button>
             <span className="profile-card__div" />
             <div>
@@ -619,7 +619,7 @@ export function Account() {
             <span className="profile-card__div" />
             <div>
               <b>{score.kind === 'scored' ? `${Math.round((score.onTime / score.total) * 100)}%` : '–'}</b>
-              <span>On-time</span>
+              <span>On-time payments</span>
             </div>
           </div>
         </motion.div>
@@ -681,7 +681,7 @@ export function ApplicationStatus() {
           <h1 className="t-title-3">{title}</h1>
           <p className="t-h4-regular c-grey approved__sub">{sub}</p>
         </motion.div>
-        <motion.div className="applying" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.45, duration: 0.5, ease: spring }}>
+        <motion.div className="applying applying--tall" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.45, duration: 0.5, ease: spring }}>
           <div className="applying__img">
             <img src={l.id === 'cozy-loft' ? '/figma/listing-hero.webp' : l.image} alt="" />
           </div>
@@ -694,8 +694,9 @@ export function ApplicationStatus() {
               <span className="t-b2 c-grey">{l.maxOccupants ?? 4} occupants</span>
             </p>
             <p className="applying__row applying__row--small">
-              <span className="applying__incl">{l.id === 'cozy-loft' ? 'Utilities incl.' : l.inclusion.replace('included', 'incl.')}</span>
-              <img src="/figma/dot-575757-4.svg" width={4} height={4} alt="" />
+              <span className="applying__incl">{l.id === 'cozy-loft' ? 'Water & electricity included' : l.inclusion}</span>
+            </p>
+            <p className="applying__row applying__row--small">
               <span className="applying__rating">
                 Place {l.rating.toFixed(2)} · Host {l.landlord.rating.toFixed(2)}
               </span>

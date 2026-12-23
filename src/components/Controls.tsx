@@ -240,7 +240,7 @@ export function Switch({ on, onChange, label }: { on: boolean; onChange: (v: boo
 }
 
 /** Contact number: Philippine flag + country code pill, then the local number. Used by every phone field. */
-export function PhoneField({ label = 'Contact No.', value, onChange, error }: { label?: string; value: string; onChange: (v: string) => void; error?: string | null }) {
+export function PhoneField({ label = 'Contact number', value, onChange, error }: { label?: string; value: string; onChange: (v: string) => void; error?: string | null }) {
   return (
     <label className="afield tappable">
       <span className="afield__label">

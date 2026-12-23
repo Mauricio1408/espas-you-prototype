@@ -75,7 +75,7 @@ export function draftToListing(d: ListingDraft): Listing {
     reviews: 0,
     image: d.photos[0] ?? photos.studioWhite,
     gallery: d.photos.length ? d.photos : [photos.studioWhite],
-    status: 'Ready to move in',
+    status: 'Available now',
     landlord: landlords.shiela,
     maxOccupants: d.occupants,
   };
@@ -202,6 +202,8 @@ function load(): AppState {
     if (!raw) return initialState;
     const parsed = JSON.parse(raw) as Partial<AppState>;
     const state = { ...initialState, ...parsed };
+    // Saved before the chip was renamed: keep the pick selectable.
+    state.tenant = { ...state.tenant, preferences: state.tenant.preferences.map((p) => (p === '✅ Verified Landlord' ? '✅ Verified landlord' : p)) };
     syncPublished(state.draft);
     return state;
   } catch {

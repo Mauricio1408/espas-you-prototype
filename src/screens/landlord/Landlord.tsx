@@ -85,7 +85,7 @@ export function LandlordBasicInfo() {
       }
     >
       <motion.div {...rise()}>
-        <TitleBlock subtitle="2 / 5" title="Tell us about yourself" description="We'll use these details to set up your landlord profile and ensure seamless communication with future tenants." />
+        <TitleBlock subtitle="2 / 5" title="Tell us about yourself" description="Use these details to set up your landlord profile and help prospective tenants contact you." />
       </motion.div>
       <motion.div className="ll-fields" {...rise(0.06)}>
         <p className="t-h4">Identity and verification</p>
@@ -122,7 +122,7 @@ export function LandlordEmergency() {
       }
     >
       <motion.div {...rise()}>
-        <TitleBlock subtitle="3 / 5" title="Add an emergency contact" description="We'll only reach out to this person for urgent, property-related matters if we can't reach you." />
+        <TitleBlock subtitle="3 / 5" title="Add an emergency contact" description="Add someone to contact about urgent property matters if we cannot reach you." />
       </motion.div>
       <motion.div className="ll-fields" {...rise(0.06)}>
         <p className="t-h4">Emergency contact</p>
@@ -178,7 +178,7 @@ export function LandlordVerify({ autoScan = false }: { autoScan?: boolean }) {
       }
     >
       <motion.div {...rise()}>
-        <TitleBlock subtitle="4 / 5" title="Verify your identity" description="We'll use this to verify your identity and won't share it with other hosts or guests." />
+        <TitleBlock subtitle="4 / 5" title="Verify your identity" description="Upload an ID for identity verification. Check the Privacy Policy for handling details." />
       </motion.div>
       <motion.div className="ll-fields" {...rise(0.06)}>
         <p className="t-h4">Upload a valid ID</p>
@@ -758,7 +758,7 @@ export function LandlordListings() {
                       ) : (
                         <>
                           <img src={juan.avatar} width={20} height={20} alt="" />
-                          <span className="llist__applicants">{`+${applicants.length - 1}  Applicants`}</span>
+                          <span className="llist__applicants">{`+${applicants.length - 1} applicants`}</span>
                         </>
                       )}
                     </span>
@@ -894,6 +894,8 @@ export function ReviewApplicant() {
   const first = a.name.split(' ')[0];
   const app = state.application;
   const result = computeScore(isJuan && state.tenant.history === 'skipped' ? [] : applicantLedgers[a.id] ?? []);
+  const lates = result.kind === 'scored' ? result.lates : [];
+  const fading = lates.length === 0 ? '' : lates.length === 1 ? ` One late payment (${lates[0].month}) is fading.` : ` ${lates.length} late payments are fading.`;
   const status = state.landlord.decisions[a.id] ?? a.status;
   const income = isJuan ? Number(app.work.income.replace(/\D/g, '')) || juan.income : a.building ? 42000 : 38000 + a.score * 120;
   const rent = listings.cozyLoft.price;
@@ -972,7 +974,7 @@ export function ReviewApplicant() {
               <ScoreRing result={result} size={92} />
               <p className="t-b3 c-grey">
                 {result.kind === 'scored'
-                  ? `${result.onTime} of ${result.total} rent payments on time · ${result.streak}-month streak`
+                  ? `${result.onTime} of ${result.total} rent payments on time · ${result.streak}-month streak.${fading}`
                   : `New to renting. No history yet, which is not the same as a bad history.`}
               </p>
             </div>
@@ -989,7 +991,7 @@ export function ReviewApplicant() {
               v={
                 <span className="ratio">
                   <span className={`ratio__dot ${ratio >= 3 ? 'is-good' : 'is-warn'}`} />
-                  {ratio.toFixed(1)}x rent
+                  {ratio.toFixed(1)}× rent
                 </span>
               }
             />
@@ -1152,7 +1154,7 @@ export function LandlordApproved() {
               <span className="t-b2 c-grey">6 occupants</span>
             </p>
             <p className="applying__row applying__row--small">
-              Water &amp; electricity free
+              Water &amp; electricity included
               <img src="/figma/dot-grey-4.svg" width={4} height={4} alt="" />
               4.86
             </p>

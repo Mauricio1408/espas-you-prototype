@@ -43,8 +43,8 @@ export function TenantDashboard() {
           <motion.button type="button" layoutId="search-bar" className="dash-search" onClick={() => nav.push('mapView', { transition: 'smart' })} whileTap={{ scale: 0.98 }} transition={{ duration: DUR.smart, ease: EASE }}>
             <img src="/figma/icon-search-40.svg" width={40} height={40} alt="" />
             <span className="dash-search__text">
-              <span className="t-h4">What's your next destination?</span>
-              <span className="t-b2 c-grey">Try searching near your favorite cafe...</span>
+              <span className="t-h4">Find your next home</span>
+              <span className="t-b2 c-grey">Search by city, area, or landmark</span>
             </span>
           </motion.button>
           <div className="dash__chips scroll-x">
@@ -339,7 +339,7 @@ function FilterSheet({ open, onClose, onApply }: { open: boolean; onClose: () =>
                 <p className="filters__label">Verified landlords only</p>
                 <Switch on={verified} onChange={setVerified} label="Verified landlords only" />
               </div>
-              <p className="filters__desc">This ensures that only verified landlords from our system are shown</p>
+              <p className="filters__desc">Show rentals from landlords with verified profiles.</p>
             </div>
             <hr className="filters__divider filters__divider--after-verified" />
             <div className="filters__group">
@@ -352,7 +352,7 @@ function FilterSheet({ open, onClose, onApply }: { open: boolean; onClose: () =>
             </div>
             <hr className="filters__divider filters__divider--after-type" />
             <div className="filters__group">
-              <p className="filters__label">Amenities and Vibes</p>
+              <p className="filters__label">Amenities and preferences</p>
               <div className="toggle-wrap">
                 {VIBES.map((t) => (
                   <ToggleOption key={t} label={t} on={vibes.includes(t)} onClick={() => setVibes((xs) => flip(xs, t))} />
@@ -398,7 +398,7 @@ function FilterSheet({ open, onClose, onApply }: { open: boolean; onClose: () =>
 /* Tenant / View Listing                                               */
 /* ------------------------------------------------------------------ */
 
-const amenities = ['❄️ Air conditioning', '👥 Good for 6 Persons', '📶 Fast Wi-Fi', '🧺 In-unit washing machine', '🐾 Pet-friendly', '🏋️ Gym access'];
+const amenities = ['❄️ Air conditioning', '👥 Up to 6 occupants', '📶 Fast Wi-Fi', '🧺 In-unit washing machine', '🐾 Pet-friendly', '🏋️ Gym access'];
 const moreAmenities = ['🍳 Full kitchen', '🧹 Laundry area', '🚗 Street parking', '🔐 Keyless entry', '📺 Smart TV', '🛗 Elevator', '🚿 Hot shower', '🌿 Shared roof deck'];
 
 function Amenity({ item }: { item: string }) {
@@ -471,7 +471,7 @@ export function ViewListing() {
           <div className="vl__hero-tags">
             <span className="vl__hero-left">
               <span className="glass-tag">{listing.location.split(' in ')[0]}</span>
-              {listing.status && <span className="vl__avail">● {listing.status}</span>}
+              {listing.status && <span className="vl__avail">● {listing.status === 'Available now' ? 'Ready to move in' : listing.status}</span>}
             </span>
             <span className="glass-tag">
               {isHero && page >= gallery.length / 2 ? 20 - (gallery.length - 1 - page) : page + 1} / {isHero ? 20 : gallery.length}
@@ -557,7 +557,7 @@ export function ViewListing() {
               </AnimatePresence>
             </div>
             <Button variant="primary" size="md" className="btn--dark" onClick={() => setMoreOpen((o) => !o)}>
-              {moreOpen ? 'Show less' : 'Show 8 others'}
+              {moreOpen ? 'Show less' : '8 more amenities'}
             </Button>
           </div>
 
@@ -571,12 +571,12 @@ export function ViewListing() {
           <img src="/figma/divider-dashed.svg" width={385} height={1} alt="" />
 
           <div className="vl__block">
-            <h2 className="vl__h2">Lease terms &amp; House Rules</h2>
+            <h2 className="vl__h2">Lease terms and house rules</h2>
             <ul className="rules">
-              <li>6 Months Minimum Lease Duration</li>
-              <li>1 month advance, 1 month deposit</li>
+              <li>Minimum lease: 6 months</li>
+              <li>Advance rent: 1 month · Deposit: 1 month</li>
               <li>No smoking</li>
-              <li>Avoid making noise at midnight</li>
+              <li>Keep noise down at night</li>
             </ul>
           </div>
 
@@ -585,7 +585,7 @@ export function ViewListing() {
           <div className="vl__block vl__block--about">
             <h2 className="vl__h2">About this place</h2>
             <p className="vl__about">
-              Welcome to your new home in the heart of Uptown Center, Manila! This cozy loft offers the perfect blend of comfort and convenience, nestled just minutes away from vibrant shopping malls, gourmet restaurants, and serene parks. You'll enjoy easy access to public transportation, making your daily commute a breeze. The neighborhood is known for its friendly and respectful community, ensuring a peaceful and welcoming atmosphere for all residents.
+              Explore this loft in Uptown Center, Manila. Review the amenities and lease terms, and ask the landlord about transport options and neighborhood conditions before applying.
             </p>
             <AnimatePresence initial={false}>
               {readMore && (
