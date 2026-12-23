@@ -42,7 +42,25 @@
   backdrop-filter: blur(17px);
   -webkit-backdrop-filter: blur(17px);
   box-shadow: 0 0 53px rgba(105, 8, 6, 0.4);
-  will-change: transform;
+  will-change: transform, opacity;
+}
+
+/* Back cards recede: only opacity changes, which stays smooth over the drifting gradient. */
+.tstack__thumb,
+.tstack__body {
+  transition: opacity 900ms var(--ease-spring);
+}
+.tstack__card.is-back .tstack__thumb {
+  opacity: 0.8;
+}
+.tstack__card.is-back .tstack__body {
+  opacity: 0.6;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tstack__thumb,
+  .tstack__body {
+    transition: none;
+  }
 }
 
 .tstack__thumb {

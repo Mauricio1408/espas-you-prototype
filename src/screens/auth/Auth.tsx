@@ -190,9 +190,9 @@ export function SignInOptions() {
       className="auth"
       backdrop={
         <HouseHero
-            src="/figma/auth-house-modern.webp"
+            src="/figma/auth-house-condo.webp"
             panel={{ left: -353, top: 10, width: 1105, height: 623 }}
-            house={{ left: -162.94, top: 261.4, width: 724.88, height: 386.57 }}
+            house={{ left: 0, top: 281, width: 440, height: 352 }}
           />
       }
     >

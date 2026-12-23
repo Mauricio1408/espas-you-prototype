@@ -1,6 +1,7 @@
 import { AnimatePresence, motion, useScroll, useTransform } from 'motion/react';
 import { useMemo, useRef, useState } from 'react';
 import { Screen } from '../../components/Chrome';
+import { DUR, EASE, revealInRow } from '../../lib/motion';
 import { Icon3D } from '../../components/Icon3D';
 import { Button, Switch } from '../../components/Controls';
 import { GlassHeart, ListingCard, TenantBottomNav, toast } from '../../components/Feed';
@@ -39,7 +40,7 @@ export function TenantDashboard() {
     <Screen footer={<TenantBottomNav active="discover" />}>
       <div className="scroll dash">
         <div className="dash__head">
-          <motion.button type="button" layoutId="search-bar" className="dash-search" onClick={() => nav.push('mapView', { transition: 'smart' })} whileTap={{ scale: 0.98 }} transition={{ duration: 0.3, ease: [0.42, 0, 0.58, 1] }}>
+          <motion.button type="button" layoutId="search-bar" className="dash-search" onClick={() => nav.push('mapView', { transition: 'smart' })} whileTap={{ scale: 0.98 }} transition={{ duration: DUR.smart, ease: EASE }}>
             <img src="/figma/icon-search-40.svg" width={40} height={40} alt="" />
             <span className="dash-search__text">
               <span className="t-h4">What's your next destination?</span>
@@ -50,7 +51,7 @@ export function TenantDashboard() {
             {lifestyleChips.map((c) => {
               const on = chips.includes(c.label);
               return (
-                <motion.button key={c.label} type="button" className={`toggle-chip ${on ? 'is-on' : ''}`} aria-pressed={on} onClick={() => toggle(c.label)} whileTap={{ scale: 0.94 }}>
+                <motion.button key={c.label} type="button" className={`toggle-chip ${on ? 'is-on' : ''}`} aria-pressed={on} onClick={(e) => { toggle(c.label); revealInRow(e.currentTarget); }} whileTap={{ scale: 0.96 }}>
                   <Icon3D emoji={c.emoji} />
                   <span>{c.label}</span>
                 </motion.button>
@@ -149,7 +150,7 @@ export function MapView({ initialListing, openFilters = false }: { initialListin
         </>
       }
     >
-      <motion.div layoutId="search-bar" className="map-search" transition={{ duration: 0.3, ease: [0.42, 0, 0.58, 1] }}>
+      <motion.div layoutId="search-bar" className="map-search" transition={{ duration: DUR.smart, ease: EASE }}>
         <motion.button type="button" className="map-tool map-tool--back" onClick={nav.back} whileTap={{ scale: 0.9 }} aria-label="Back">
           <img src="/figma/icon-arrow-left-map.svg" width={20.488} height={20.488} alt="" />
         </motion.button>

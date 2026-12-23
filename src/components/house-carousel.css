@@ -1,0 +1,20 @@
+/*
+ * The new house arrives before the old one leaves, so the scene never thins out mid-fade.
+ * Scale settles from the ground line up.
+ */
+.house {
+  opacity: 0;
+  transform: scale(1.03);
+  transform-origin: 50% 78%;
+  transition:
+    opacity 800ms ease-in-out 400ms,
+    transform 0ms linear 1200ms;
+}
+.house.is-active {
+  z-index: 1;
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 900ms ease-in-out,
+    transform 1200ms var(--ease-spring);
+}

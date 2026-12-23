@@ -196,7 +196,7 @@
   background: var(--surface-highlight);
   border: 2px solid var(--stroke);
   box-shadow: var(--elevation-default);
-  transition: border-color 160ms ease-out, box-shadow 160ms ease-out;
+  transition: border-color var(--dur-color) ease, box-shadow var(--dur-color) ease;
 }
 .afield__pill:focus-within {
   border-color: rgba(186, 14, 10, 0.22);
@@ -347,7 +347,7 @@
   border: 2px dashed #dbdbd7;
   box-shadow: var(--elevation-default);
   text-align: left;
-  transition: border-color 200ms ease-out, box-shadow 200ms ease-out;
+  transition: border-color var(--dur-color) ease, box-shadow var(--dur-color) ease;
 }
 .doc.is-done {
   border: 2px solid transparent;
@@ -500,7 +500,7 @@
   background: #fff;
   display: grid;
   place-items: center;
-  transition: background-color 160ms ease-out, border-color 160ms ease-out;
+  transition: background-color var(--dur-color) ease, border-color var(--dur-color) ease;
 }
 .consent__box.is-on {
   background: var(--surface-primary);

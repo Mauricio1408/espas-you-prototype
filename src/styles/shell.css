@@ -157,7 +157,7 @@
   border-radius: 10px;
   font: 600 14px/1 var(--font-body);
   color: var(--text-grey);
-  transition: color 160ms ease-out;
+  transition: color var(--dur-color) ease;
 }
 .segmented button.is-active {
   color: var(--surface-primary);

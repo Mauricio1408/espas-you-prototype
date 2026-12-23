@@ -1,6 +1,7 @@
 import './trust-stack.css';
 import { useEffect, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
+import { DUR, EASE } from '../lib/motion';
 
 export type TrustCard = {
   id: string;
@@ -11,37 +12,37 @@ export type TrustCard = {
   pill: { label: string; value: string };
 };
 
+/** Hold about 3.2s, then glide for 0.9s. */
+const INTERVAL = 4100;
+/** When the outgoing card is fully faded, and so free to change layer unseen. */
+const CROSS = 0.45;
+
 const SLOT_TRANSITION = {
-  type: 'spring',
-  stiffness: 260,
-  damping: 30,
+  duration: DUR.glide,
+  ease: EASE,
+  opacity: { duration: DUR.glide, times: [0, CROSS, 1], ease: 'easeInOut' },
 } as const;
 
-const MOUNT_TRANSITION = {
-  duration: 0.7,
-  ease: [0.32, 0.72, 0, 1],
-  delay: 0.15,
-} as const;
+const MOUNT_TRANSITION = { duration: 0.7, ease: EASE, delay: 0.15 } as const;
 
 /**
  * Slots from Figma "Trust Stack" (3214:1183 / 3218:1012) as placed on the Reliability Popup (3264:10709):
- * front card 8px above the deck middle, backs scaled 0.865 with a light blur.
+ * front card 8px above the deck middle, backs scaled 0.865 and softened.
  * Offsets are card-centre to deck-centre.
+ *
+ * Each turn: top glides to the front, the old front fades and returns at the bottom, bottom fades and
+ * returns at the top. The two dips differ slightly so Motion sees a new target when a card goes bottom to top.
  */
 const BACK_SCALE = 346.17 / 400.29;
 const SLOTS = [
-  { animate: { y: -8, scale: 1, opacity: 1, filter: 'blur(0px)' }, zIndex: 3 }, // front
-  { animate: { y: -78, scale: BACK_SCALE, opacity: 1, filter: 'blur(1px)' }, zIndex: 1 }, // top
-  { animate: { y: 78, scale: BACK_SCALE, opacity: 1, filter: 'blur(1px)' }, zIndex: 2 }, // bottom
+  { y: -8, scale: 1, dip: null, zIndex: 3 }, // front
+  { y: -78, scale: BACK_SCALE, dip: 0, zIndex: 1 }, // top
+  { y: 78, scale: BACK_SCALE, dip: 0.001, zIndex: 2 }, // bottom
 ];
-
-function getSlotStyle(slot: number) {
-  return SLOTS[slot] ?? { animate: { ...SLOTS[2].animate, opacity: 0 }, zIndex: 0 };
-}
 
 export function TrustStack({
   cards,
-  interval = 2000,
+  interval = INTERVAL,
   summary,
   className,
 }: {
@@ -50,9 +51,16 @@ export function TrustStack({
   summary: string;
   className?: string;
 }) {
-  const [front, setFront] = useState(0);
+  const [turn, setTurn] = useState(0);
+  const [crossed, setCrossed] = useState(0); // last turn whose outgoing card has faded
   const reducedMotion = useReducedMotion();
   const count = cards.length;
+  const front = count > 0 ? turn % count : 0;
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setCrossed(turn), DUR.glide * CROSS * 1000);
+    return () => window.clearTimeout(timer);
+  }, [turn]);
 
   useEffect(() => {
     if (reducedMotion || count <= 1) return;
@@ -63,7 +71,7 @@ export function TrustStack({
       if (timer !== undefined) return;
       if (document.visibilityState !== 'visible') return;
       timer = window.setInterval(() => {
-        setFront((prev) => (prev + 1) % count);
+        setTurn((prev) => prev + 1);
       }, interval);
     };
 
@@ -89,7 +97,7 @@ export function TrustStack({
       stop();
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
-  }, [count, interval, reducedMotion, front]); // front: a tap restarts the 2s wait
+  }, [count, interval, reducedMotion, turn]); // turn: a tap restarts the wait
 
   return (
     <div className={className ? `tstack ${className}` : 'tstack'}>
@@ -97,22 +105,24 @@ export function TrustStack({
       <motion.div
         className="tstack__deck"
         aria-hidden="true"
-        onClick={() => setFront((prev) => (prev + 1) % count)}
+        onClick={() => setTurn((prev) => prev + 1)}
         initial={reducedMotion ? false : { opacity: 0, y: 24 }}
         animate={{ opacity: 1, y: 0 }}
         transition={reducedMotion ? { duration: 0 } : MOUNT_TRANSITION}
       >
         {cards.map((card, index) => {
-          const slot = count > 0 ? (index - front + count) % count : index;
-          const { animate, zIndex } = getSlotStyle(slot);
+          const slot = (index - front + count) % count;
+          const { y, scale, dip, zIndex } = SLOTS[Math.min(slot, SLOTS.length - 1)];
+          const still = turn === 0 || reducedMotion || dip === null;
+          const leaving = !reducedMotion && turn !== crossed && slot === count - 1;
 
           return (
             <motion.div
               key={card.id}
-              className="tstack__card"
-              style={{ zIndex }}
+              className={`tstack__card ${slot === 0 ? '' : 'is-back'}`}
+              style={{ zIndex: leaving ? 4 : zIndex }}
               initial={false}
-              animate={animate}
+              animate={{ y, scale, opacity: still ? 1 : [null, dip, 1] }}
               transition={reducedMotion ? { duration: 0 } : SLOT_TRANSITION}
             >
               <img

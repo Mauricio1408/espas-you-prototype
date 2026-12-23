@@ -1,0 +1,8 @@
+Building photos from Pexels (Pexels License: free to use and modify, no credit required).
+Skies removed, cropped and resized.
+
+end-house-2.webp                        Jhovani Morales   https://www.pexels.com/photo/building-against-a-clear-sky-12495002/
+end-house-3.webp, auth-house-condo.webp Tobi Babalola     https://www.pexels.com/photo/modern-residential-architecture-in-mississauga-36611289/
+end-house-4.webp                        Jonathan Cooper   https://www.pexels.com/photo/townhouses-with-big-windows-12121871/
+
+end-house.webp and auth-house-pool.webp come from the Figma file. end-house-5.webp is a crop of auth-house-pool.webp.

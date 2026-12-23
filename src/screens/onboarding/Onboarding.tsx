@@ -1,6 +1,7 @@
 import { AnimatePresence, motion, useAnimationControls } from 'motion/react';
 import { useState, type ReactNode } from 'react';
 import { Screen, type Indicator } from '../../components/Chrome';
+import { HouseCarousel } from '../../components/HouseCarousel';
 import { Icon3D, IconLabel } from '../../components/Icon3D';
 import { BackLink, Button, PrimaryWithSkip, ProgressBar, RadioCard, TitleBlock } from '../../components/Controls';
 import { DateField, Dropdown, RangeSlider, SystemAlert } from '../../components/Inputs';
@@ -385,6 +386,8 @@ const END = {
   landlord: { body: "Your listings now carry the Verified badge. Let's find tenants you can trust.", home: 'landlordDashboard' },
 } as const satisfies Record<'tenant' | 'landlord', { body: string; home: ScreenId }>;
 
+const END_HOUSES = ['/figma/end-house.webp', '/figma/end-house-2.webp', '/figma/end-house-3.webp', '/figma/end-house-4.webp', '/figma/end-house-5.webp'];
+
 export function EndOfOnboarding({ role = 'tenant' }: { role?: 'tenant' | 'landlord' }) {
   const nav = useNav<ScreenId>();
   const { body, home } = END[role];
@@ -393,7 +396,9 @@ export function EndOfOnboarding({ role = 'tenant' }: { role?: 'tenant' | 'landlo
       background="var(--surface-highlight)"
       backdrop={
         <div className="end__hero" aria-hidden>
-          <motion.img src="/figma/end-house.webp" alt="" initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, ease: spring }} />
+          <motion.div className="end__houses" initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, ease: spring }}>
+            <HouseCarousel images={END_HOUSES} />
+          </motion.div>
         </div>
       }
     >

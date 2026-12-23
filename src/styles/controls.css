@@ -12,7 +12,7 @@
   font: 600 24px/normal var(--font-display);
   white-space: nowrap;
   box-shadow: var(--elevation-default);
-  transition: background-color var(--dur-press) ease-out, opacity 200ms ease-out, color var(--dur-press) ease-out;
+  transition: background-color var(--dur-press) ease-out, opacity var(--dur-color) ease, color var(--dur-press) ease-out;
 }
 .btn--full {
   width: 100%;
@@ -88,7 +88,7 @@
   border: 2px solid var(--stroke);
   box-shadow: var(--elevation-default);
   cursor: text;
-  transition: border-color 160ms ease-out, box-shadow 160ms ease-out;
+  transition: border-color var(--dur-color) ease, box-shadow var(--dur-color) ease;
 }
 .field--grey {
   background: var(--surface-default);
@@ -110,7 +110,7 @@
   font: 500 20px/28px var(--font-display);
   color: var(--text-black);
   pointer-events: none;
-  transition: transform 220ms var(--ease-spring), color 160ms ease-out;
+  transition: transform 220ms var(--ease-spring), color var(--dur-color) ease;
   white-space: nowrap;
 }
 /* Floated label sits just above the value so the pair reads as one centred block */
@@ -158,7 +158,7 @@
   border-radius: 50%;
   background: #fff;
   box-shadow: inset 0 0 0 0.857px var(--neutral-300);
-  transition: box-shadow 160ms ease-out;
+  transition: box-shadow var(--dur-color) ease;
 }
 .radio-dot.is-on {
   background: transparent;
@@ -182,7 +182,7 @@
   border: 2px solid var(--stroke);
   box-shadow: var(--elevation-default);
   text-align: left;
-  transition: border-color 200ms ease-out, background-color 200ms ease-out;
+  transition: border-color var(--dur-color) ease, background-color var(--dur-color) ease;
 }
 /* Figma 'Active': a 0.5px stroke instead of 2px, so the card is 65 tall */
 .radio-card.is-selected {
@@ -291,7 +291,7 @@
   font: 500 16px/24px var(--font-body);
   color: var(--text-black);
   white-space: nowrap;
-  transition: background-color 180ms ease-out, color 180ms ease-out, border-color 180ms ease-out;
+  transition: background-color var(--dur-color) ease, color var(--dur-color) ease, border-color var(--dur-color) ease;
 }
 .chip.is-selected {
   background: var(--surface-primary);
@@ -311,7 +311,7 @@
   padding: 2px;
   border-radius: 100px;
   background: rgba(60, 60, 67, 0.3);
-  transition: background-color 200ms ease-out;
+  transition: background-color var(--dur-color) ease;
   flex: none;
 }
 .switch.is-on {

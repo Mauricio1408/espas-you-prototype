@@ -77,8 +77,9 @@
   --ease-out: cubic-bezier(0, 0, 0.58, 1);
   --ease-in-out: cubic-bezier(0.42, 0, 0.58, 1);
   --ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
-  --dur-push: 350ms;
-  --dur-smart: 300ms;
-  --dur-dissolve: 250ms;
+  --dur-push: 450ms;
+  --dur-smart: 400ms;
+  --dur-dissolve: 400ms;
   --dur-press: 120ms;
+  --dur-color: 220ms;
 }

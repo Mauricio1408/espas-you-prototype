@@ -44,7 +44,7 @@
   background: #fff;
   border: 1px solid var(--neutral-300);
   color: var(--neutral-500);
-  transition: opacity 150ms;
+  transition: opacity var(--dur-color) ease;
 }
 .stepper__ctrl button:disabled {
   opacity: 0.35;

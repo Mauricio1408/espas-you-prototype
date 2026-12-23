@@ -44,16 +44,17 @@
 }
 .itabs button {
   position: relative;
-  /* Figma chip: 35 tall, 9/16 padding, 0.5px centre stroke (takes no layout space) */
-  height: 35px;
+  /* Figma chip is 35 tall with 14px text; enlarged for easier tapping */
+  flex: none;
+  height: 44px;
   padding: 0 15.5px;
   border-radius: 1000px;
   background: var(--neutral-50);
   border: 0.5px solid var(--stroke);
   box-shadow: var(--elevation-default);
-  font: 400 14px/17px var(--font-body);
+  font: 400 15px/18px var(--font-body);
   color: var(--text-black);
-  transition: color 180ms ease-out;
+  transition: color var(--dur-color) ease;
 }
 .itabs button.is-on {
   color: #fff;
@@ -424,7 +425,7 @@
   place-items: center;
   background: var(--surface-primary);
   color: #fff;
-  transition: opacity 150ms;
+  transition: opacity var(--dur-color) ease;
 }
 .composer__send:disabled {
   opacity: 0.35;

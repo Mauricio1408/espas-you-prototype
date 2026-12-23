@@ -1,6 +1,7 @@
 import { AnimatePresence, LayoutGroup, motion, PresenceContext, type Transition as MotionTransition, type Variants } from 'motion/react';
 import { createPortal } from 'react-dom';
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { DUR, EASE } from '../lib/motion';
 
 /**
  * Screen-stack navigator that reproduces the Figma prototype's transition
@@ -71,13 +72,10 @@ export function useParams<T extends Record<string, unknown>>() {
   return (useContext(EntryContext)?.params ?? {}) as Partial<T>;
 }
 
-const EASE_OUT = [0, 0, 0.58, 1] as const;
-const EASE_IN_OUT = [0.42, 0, 0.58, 1] as const;
-
 const timing: Record<TransitionKind, MotionTransition> = {
-  push: { duration: 0.35, ease: EASE_OUT },
-  smart: { duration: 0.3, ease: EASE_IN_OUT },
-  dissolve: { duration: 0.25, ease: EASE_OUT },
+  push: { duration: DUR.push, ease: EASE },
+  smart: { duration: DUR.smart, ease: EASE },
+  dissolve: { duration: DUR.dissolve, ease: EASE },
   none: { duration: 0 },
 };
 

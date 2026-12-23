@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowLeft, Camera, FileText, Grid, Home, MessageCircle, Truck } from 'react-feather';
 import { Screen } from '../../components/Chrome';
+import { revealInRow } from '../../lib/motion';
 import { Icon3D, IconLabel } from '../../components/Icon3D';
 import { BackLink, Button, PhoneField, PrimaryWithSkip, ProgressBar, RadioCard, TitleBlock } from '../../components/Controls';
 import { ratingShort, toast } from '../../components/Feed';
@@ -400,7 +401,7 @@ export function LandlordDashboard() {
               ['🟡', 'Vacant'],
               ['📩', 'New Applications'],
             ].map(([e, l]) => (
-              <motion.button key={l} type="button" className={`toggle-chip ${filter === l ? 'is-on' : ''}`} onClick={() => setFilter(l)} whileTap={{ scale: 0.94 }}>
+              <motion.button key={l} type="button" className={`toggle-chip ${filter === l ? 'is-on' : ''}`} onClick={(e) => { setFilter(l); revealInRow(e.currentTarget); }} whileTap={{ scale: 0.96 }}>
                 <Icon3D emoji={e} />
                 <span>{l}</span>
                 {l === 'New Applications' && juanNew && <span className="chip-dot" />}
