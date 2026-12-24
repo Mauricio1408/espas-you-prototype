@@ -27,7 +27,7 @@ const MOUNT_TRANSITION = { duration: 0.7, ease: EASE, delay: 0.15 } as const;
 
 /**
  * Slots from Figma "Trust Stack" (3214:1183 / 3218:1012) as placed on the Reliability Popup (3264:10709):
- * front card 8px above the deck middle, backs scaled 0.865 and softened.
+ * front card 8px above the deck middle, backs scaled 0.865, darkened and blurred.
  * Offsets are card-centre to deck-centre.
  *
  * Each turn: top glides to the front, the old front fades and returns at the bottom, bottom fades and
