@@ -7,10 +7,10 @@ import { DUR, EASE } from '../lib/motion';
  * Screen-stack navigator that reproduces the Figma prototype's transition
  * conventions (see the vault's `Prototype Wiring` stub):
  *
- *   Forward / next step   PUSH LEFT      0.35s ease-out
+ *   Forward / next step   PUSH LEFT      0.45s ease-out
  *   Back                  BACK           reverses whatever opened the screen
- *   Lateral tab switch    SMART_ANIMATE  0.30s ease-in-out  (shared layoutIds morph)
- *   Modal / success       DISSOLVE       0.25s ease-out
+ *   Lateral tab switch    SMART_ANIMATE  0.40s ease-out     (shared layoutIds morph)
+ *   Modal / success       DISSOLVE       0.40s ease-out
  */
 export type TransitionKind = 'push' | 'smart' | 'dissolve' | 'none';
 

@@ -43,6 +43,21 @@ export const avatars = {
 
 export type Landlord = { name: string; rating: number; reviews: number; avatar: string };
 
+/** What a landlord fills in through Add Listing. Only listings published in the app carry these. */
+export type ListingDetails = {
+  type: string;
+  city: string;
+  transit: string;
+  bedrooms: number;
+  bathrooms: number;
+  furnishing: string;
+  amenities: string[];
+  depositMonths: number;
+  advanceMonths: number;
+  utilities: string[];
+  minLease: string;
+};
+
 export type Listing = {
   id: string;
   title: string;
@@ -56,6 +71,7 @@ export type Listing = {
   landlord: Landlord;
   gallery?: string[];
   maxOccupants?: number;
+  details?: ListingDetails;
   /** Map position, in % of the map canvas. */
   pin?: { x: number; y: number };
 };
@@ -93,7 +109,7 @@ export const listings = {
     rating: 4.7,
     reviews: 210,
     image: photos.loftBalcony,
-    // No status label: Figma's Rentals near you card for this listing shows none.
+    status: 'Occupied', // Shiela's dashboard has a tenant in it, so tenants must see it as taken
     landlord: landlords.shiela,
     pin: { x: 30, y: 30 },
   }),
@@ -170,7 +186,7 @@ export const listings = {
     reviews: 77,
     image: photos.aptClassic,
     status: 'Available now',
-    landlord: landlords.shiela,
+    landlord: landlords.annaLee,
   }),
   studioLoft: L({
     id: 'studio-loft',
@@ -218,7 +234,7 @@ export const listings = {
     reviews: 52,
     image: photos.studioWhite,
     status: 'Available now',
-    landlord: landlords.shiela,
+    landlord: landlords.carlos,
   }),
   familyApt: L({
     id: 'family-apt',
@@ -229,8 +245,8 @@ export const listings = {
     rating: 4.7,
     reviews: 90,
     image: photos.aptOpenPlan,
-    status: 'Available from July',
-    landlord: landlords.annaLee,
+    status: 'Occupied',
+    landlord: landlords.shiela,
   }),
   cityViewLoft: L({
     id: 'city-view-loft',
@@ -286,6 +302,8 @@ export const listings = {
 
 export const allListings: Listing[] = Object.values(listings);
 export const listingById = (id: string) => allListings.find((l) => l.id === id) ?? listings.cozyLoft;
+export const isOccupied = (l: Listing) => l.status === 'Occupied';
+export const isShielas = (l: Listing) => l.landlord.name === landlords.shiela.name;
 export const mapListings = allListings.filter((l) => l.pin);
 
 export const peso = (n: number) => `₱${n.toLocaleString('en-PH')}`;
@@ -298,10 +316,10 @@ export const lifestyleChips = [
 ];
 
 export const feed = [
-  { title: 'Rentals near you', items: [listings.cozyLoft, listings.spaciousLoft, listings.twoBedApt, listings.studioGym] },
+  { title: 'Rentals near you', items: [listings.cozyLoft, listings.twoBedApt, listings.studioGym, listings.spaciousLoft] },
   { title: 'Move-in availability', items: [listings.studioPark, listings.condo3br, listings.cottage, listings.cityApt] },
   { title: 'Top-rated landlords', items: [listings.studioLoft, listings.familyHouse, listings.luxuryCondo, listings.cozyLoft] },
-  { title: 'More rentals to explore', items: [listings.downtownStudio, listings.familyApt, listings.cityViewLoft, listings.studioPark] },
+  { title: 'More rentals to explore', items: [listings.downtownStudio, listings.cityViewLoft, listings.studioPark, listings.familyApt] },
 ];
 
 export const defaultFavorites = ['cozy-loft', 'spacious-3br', 'river-studio'];
@@ -346,16 +364,18 @@ export type Applicant = {
   status: ApplicantStatus;
   date: string;
   avatar: string;
+  listingId: string;
+  income?: number;
   /** No rent history on record yet: shown as Building history, never as a low number. */
   building?: boolean;
 };
 
 export const applicants: Applicant[] = [
-  { id: 'juan', name: 'Juan Dela Cruz', score: 86, address: 'Bayag, Leon, Iloilo', status: 'Under review', date: 'Sep 11', avatar: avatars.juan },
-  { id: 'sofia', name: 'Sofia Martinez', score: 53, address: '178 Oak Blvd, Unit 5', status: 'Declined', date: 'Oct 27', avatar: avatars.sofia },
-  { id: 'maryjoy', name: 'Mary Joy Santillan', score: 81, address: '403 Elm St, Apt 12B', status: 'Approved', date: 'Aug 03', avatar: avatars.maryJoy },
-  { id: 'bryan', name: 'Bryan Kieth', score: 94, address: '210 Pine Ave, Apt 12', status: 'Pending', date: 'Sep 12', avatar: avatars.bryan },
-  { id: 'ella', name: 'Ella Reyes', score: 0, building: true, address: 'First-time renter · Jaro, Iloilo', status: 'Pending', date: 'Sep 13', avatar: avatars.anaReyes },
+  { id: 'juan', name: 'Juan Dela Cruz', score: 86, address: 'Bayag, Leon, Iloilo', status: 'Under review', date: 'Sep 11', listingId: 'cozy-loft', avatar: avatars.juan },
+  { id: 'sofia', name: 'Sofia Martinez', score: 53, address: '178 Oak Blvd, Unit 5', status: 'Declined', date: 'Oct 27', listingId: 'cozy-loft', avatar: avatars.sofia },
+  { id: 'maryjoy', name: 'Mary Joy Santillan', score: 81, address: '403 Elm St, Apt 12B', status: 'Approved', date: 'Aug 03', listingId: 'spacious-loft', income: 78000, avatar: avatars.maryJoy },
+  { id: 'bryan', name: 'Bryan Kieth', score: 94, address: '210 Pine Ave, Apt 12', status: 'Pending', date: 'Sep 12', listingId: 'cozy-loft', avatar: avatars.bryan },
+  { id: 'ella', name: 'Ella Reyes', score: 0, building: true, address: 'First-time renter · Jaro, Iloilo', status: 'Pending', date: 'Sep 13', listingId: 'cozy-loft', avatar: avatars.anaReyes },
 ];
 
 export const landlordListings = [listings.cozyLoft, listings.spaciousLoft, listings.sunny2br, listings.familyApt];
@@ -489,7 +509,7 @@ export const lifestyleMatch: Record<string, (l: Listing) => boolean> = {
   Urban: (l) => /Manila|Makati|BGC|Ortigas|Quezon|Pasig/.test(l.location),
   'Outside the city': (l) => /Tagaytay|Cavite|Marikina/.test(l.location),
   'Zero deposit': (l) => ['2br-apt', 'studio-park', 'downtown-studio', 'city-apt', 'cottage'].includes(l.id),
-  'Pet-friendly': (l) => /pet/i.test(l.inclusion) || ['cozy-loft', 'cottage', 'family-house'].includes(l.id),
+  'Pet-friendly': (l) => /pet/i.test(l.inclusion) || !!l.details?.amenities.includes('Pet-friendly') || ['cozy-loft', 'cottage', 'family-house'].includes(l.id),
 };
 
 /* ---------- Dual ratings + cost transparency ---------- */
@@ -509,25 +529,43 @@ export function ratingsFor(l: Listing) {
   };
 }
 
+const months = (n: number) => `${n} month${n === 1 ? '' : 's'}`;
+/** "Advance rent: 1 month · Deposit: 2 months", from the listing's own terms. */
+export const termsFor = (l: Listing) => ({
+  minLease: l.details?.minLease ?? '6 months',
+  advance: l.details?.advanceMonths === 0 ? 'none' : months(l.details?.advanceMonths ?? 1),
+  deposit: l.details?.depositMonths === 0 ? 'none' : months(l.details?.depositMonths ?? 1),
+});
+
+/** A listing nobody has reviewed says "New", never a made-up 5.0. */
+export const ratingLabel = (l: Listing, digits = 2) => (l.reviews === 0 ? 'New' : digits === 1 ? (Math.floor(l.rating * 10) / 10).toFixed(1) : l.rating.toFixed(digits));
+
 /** Required cost fields → monthly all-in and move-in total, shown before anyone chats. */
 export function costsFor(l: Listing) {
-  const included = /electric|water|utilit/i.test(l.inclusion) || l.id === 'cozy-loft';
-  const utilities = included ? 0 : Math.round(l.price * 0.12 / 50) * 50;
-  const dues = l.id === 'cozy-loft' ? 0 : 1200;
+  const d = l.details;
+  // A published draft says which utilities are covered; estimate only what is missing.
+  const missing = d ? ['Water', 'Electricity'].filter((u) => !d.utilities.includes(u)) : [];
+  const included = d ? missing.length === 0 : /electric|water|utilit/i.test(l.inclusion) || l.id === 'cozy-loft';
+  const share = d ? (missing.includes('Water') ? 0.02 : 0) + (missing.includes('Electricity') ? 0.1 : 0) : 0.12;
+  const utilities = included ? 0 : Math.round((l.price * share) / 50) * 50;
+  const dues = l.id === 'cozy-loft' || d ? 0 : 1200;
   const monthly = l.price + utilities + dues;
-  const deposit = l.price; // 1 month
-  const advance = l.price; // 1 month
+  const depositMonths = d?.depositMonths ?? 1;
+  const advanceMonths = d?.advanceMonths ?? 1;
+  const deposit = l.price * depositMonths;
+  const advance = l.price * advanceMonths;
   return {
     monthly,
     moveIn: deposit + advance,
     lines: [
       { k: 'Rent', v: l.price },
-      { k: included ? 'Water & electricity' : 'Utilities (est. avg)', v: utilities, note: included ? 'Included' : undefined },
-      { k: 'Association dues', v: dues, note: dues ? undefined : 'Included' },
+      { k: included ? 'Water & electricity' : d ? `${missing.join(' & ')} (est. avg)` : 'Utilities (est. avg)', v: utilities, note: included ? 'Included' : undefined },
+      // Add Listing doesn't ask for dues, so a published draft makes no claim about them.
+      ...(d ? [] : [{ k: 'Association dues', v: dues, note: dues ? undefined : 'Included' }]),
     ],
     upfront: [
-      { k: 'Security deposit (1 month)', v: deposit, note: 'Refundable' },
-      { k: 'Advance rent (1 month)', v: advance },
+      { k: depositMonths ? `Security deposit (${months(depositMonths)})` : 'Security deposit (none)', v: deposit, note: depositMonths ? 'Refundable' : undefined },
+      { k: advanceMonths ? `Advance rent (${months(advanceMonths)})` : 'Advance rent (none)', v: advance },
     ],
   };
 }

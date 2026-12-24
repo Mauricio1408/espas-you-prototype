@@ -413,7 +413,7 @@
   font: 600 10px/1 var(--font-body);
 }
 .app-status--warn {
-  color: var(--yellow-400);
+  color: var(--yellow-500);
 }
 .app-status--bad {
   color: var(--red-300);

@@ -392,3 +392,21 @@
   margin: -5px;
   border-radius: 3px;
 }
+
+/* Small text actions keep their drawn size but take taps on at least 44px of height. */
+.primary-skip__skip,
+.back-link,
+.review__edit,
+.dash-section__head {
+  position: relative;
+}
+.primary-skip__skip::after,
+.back-link::after,
+.review__edit::after,
+button.dash-section__head::after {
+  content: '';
+  position: absolute;
+  inset: 50% -8px auto;
+  height: 44px;
+  translate: 0 -50%;
+}

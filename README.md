@@ -23,7 +23,8 @@ The case study's trust mechanics are built, not just described:
 
 - **Reliability Score model** (`src/data/score.ts`). Derived from a payment ledger: on-time ratio, a streak bonus capped at 12 months, and late-payment penalties that halve every 6 months. Fewer than 3 payments shows **Building history**, never a low number. Income is not an input.
 - **Score details**. Factors plus a "What changed" log, so a tenant can see why the number moved.
-- **Building history path**. Skip linking rent history during onboarding and Shiela's dashboard shows Juan as Building history too. Ella Reyes is a first-time renter in the same state.
+- **Building history path**. Turn off "Juan has rent history" in the side panel and Shiela's dashboard shows Juan that way too. Ella Reyes is a first-time renter in the same state.
+- **Verification has consequences**. Skip the landlord ID step and every Verified badge for Shiela disappears, and Add Listing asks for the ID before it will publish. The draft is kept.
 - **Dual ratings**. Listings show Property and Host ratings separately, with sub-scores.
 - **Cost transparency**. Every listing shows the all-in monthly cost and the total due at move-in.
 - **Rate your stay**. Property and Host rated separately, sealed until both sides submit.
@@ -34,10 +35,10 @@ The prototype's own transition conventions, implemented as a small screen-stack 
 
 | Intent | Transition |
 |---|---|
-| Forward / next step | Push left · 350 ms · ease-out (with an iOS-style parallax and dim on the covered screen) |
+| Forward / next step | Push left · 450 ms · ease-out (with an iOS-style parallax and dim on the covered screen) |
 | Back | Reverses whatever opened the screen |
-| Lateral tab switch | Smart animate · 300 ms · ease-in-out (shared `layoutId` elements morph, such as the dashboard search bar into the map search bar) |
-| Overlay / success | Dissolve · 250 ms · ease-out |
+| Lateral tab switch | Smart animate · 400 ms · ease-out (shared `layoutId` elements morph, such as the dashboard search bar into the map search bar) |
+| Overlay / success | Dissolve · 400 ms · ease-out |
 
 Microinteractions include segmented progress fills, floating labels and inline validation, a dual-thumb budget slider, a month-paging calendar, chips that re-flow the feed, heart pops with toasts, draggable map and listing sheets, upload progress rings, self-drawing checkmarks, a laser ID scan, a count-up score badge and confetti. Clicking anywhere inert on the phone flashes its hotspots, as in Figma's presentation mode. `prefers-reduced-motion` is respected.
 

@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, type ReactNode } from 'react';
 import { computeScore, juanLedger, type ScoreResult } from '../data/score';
-import { allListings, applicants, defaultFavorites, juan, landlords, photos, shiela, type ApplicantStatus, type Listing } from '../data/mock';
+import { allListings, applicants, defaultFavorites, isShielas, juan, landlords, listingById, photos, shiela, type Applicant, type ApplicantStatus, type Landlord, type Listing } from '../data/mock';
 
 /**
  * Live mock state shared by both journeys. The tenant's application flows
@@ -15,11 +15,12 @@ export type ChatMessage = { from: 'juan' | 'shiela'; text: string };
 
 /** Juan ↔ Shiela conversation — one source, rendered from either side. */
 export const seedConversation: ChatMessage[] = [
-  { from: 'juan', text: juan.message },
   { from: 'juan', text: 'Is the unit still available for August?' },
-  { from: 'shiela', text: 'Hi Juan! Yes, it’s still available 😊 Thanks for applying — your documents look complete.' },
-  { from: 'shiela', text: 'Docs look good, reviewing tonight.' },
+  { from: 'shiela', text: 'Hi Juan! Yes, it’s still available 😊' },
 ];
+/** Sent back once Juan really applies, never before. */
+const RECEIPT = 'Thanks for applying, Juan. Your documents look complete, reviewing tonight.';
+const DECISION = /Congrats Juan|another applicant/;
 
 export type ListingDraft = {
   title: string;
@@ -39,14 +40,16 @@ export type ListingDraft = {
   utilities: string[];
   minLease: string;
   available: string;
+  /** The accuracy checkbox. Any edit clears it. */
+  confirmed: boolean;
   published: boolean;
 };
 
 export const initialDraft: ListingDraft = {
   title: 'Studio near Ayala MRT',
   type: 'Studio',
-  address: 'Unit 12B, Uptown Center',
-  city: 'Manila',
+  address: 'Unit 12B, Ayala Avenue',
+  city: 'Makati',
   transit: '5 min walk to Ayala MRT',
   bedrooms: 1,
   bathrooms: 1,
@@ -60,8 +63,12 @@ export const initialDraft: ListingDraft = {
   utilities: ['Water'],
   minLease: '6 months',
   available: 'September 1, 2026',
+  confirmed: false,
   published: false,
 };
+
+/** "Available September 1": the draft's own date, without the year. */
+export const availability = (d: ListingDraft) => `Available ${d.available.replace(/, \d{4}$/, '')}`;
 
 /** Turns a published draft into a listing the rest of the app can render. */
 export function draftToListing(d: ListingDraft): Listing {
@@ -71,13 +78,26 @@ export function draftToListing(d: ListingDraft): Listing {
     location: `${d.type} in ${d.city} City, Philippines`,
     price: Number(d.rent.replace(/\D/g, '')) || 0,
     inclusion: d.utilities.length ? `${d.utilities.join(' & ')} included` : 'Utilities not included',
-    rating: 5,
+    rating: 0, // shown as "New" until someone reviews it
     reviews: 0,
     image: d.photos[0] ?? photos.studioWhite,
     gallery: d.photos.length ? d.photos : [photos.studioWhite],
-    status: 'Available now',
+    status: availability(d),
     landlord: landlords.shiela,
     maxOccupants: d.occupants,
+    details: {
+      type: d.type,
+      city: d.city,
+      transit: d.transit,
+      bedrooms: d.bedrooms,
+      bathrooms: d.bathrooms,
+      furnishing: d.furnishing,
+      amenities: d.amenities,
+      depositMonths: parseInt(d.deposit) || 0,
+      advanceMonths: parseInt(d.advance) || 0,
+      utilities: d.utilities,
+      minLease: d.minLease,
+    },
   };
 }
 
@@ -89,6 +109,18 @@ function syncPublished(d: ListingDraft) {
 
 /** Monthly-rent filter ceiling; the top of the slider means 'and up'. */
 export const PRICE_MAX = 40000;
+
+export type Application = {
+  status: 'none' | 'submitted' | 'approved' | 'declined';
+  listingId: string;
+  about: { name: string; phone: string; email: string; address: string; occupants: string; gender: string };
+  work: { employer: string; jobTitle: string; income: string; years: string };
+  docs: { id: boolean; payslip: boolean };
+  moveIn: string;
+  message: string;
+  submittedAt: string | null;
+  viewing?: boolean;
+};
 
 export type AppState = {
   role: Role | null;
@@ -115,16 +147,10 @@ export type AppState = {
   filters: { moveIn: string | null; verifiedOnly: boolean; types: string[]; amenities: string[]; price: [number, number] };
   conversation: ChatMessage[];
   draft: ListingDraft;
-  application: {
-    status: 'none' | 'submitted' | 'approved' | 'declined';
-    listingId: string;
-    about: { name: string; phone: string; email: string; address: string; occupants: string; gender: string };
-    work: { employer: string; jobTitle: string; income: string; years: string };
-    docs: { id: boolean; payslip: boolean };
-    moveIn: string;
-    message: string;
-    submittedAt: string | null;
-  };
+  /** The application being written or sent last. */
+  application: Application;
+  /** Earlier applications. Starting a new one never overwrites a sent one. */
+  past: Application[];
   landlord: {
     firstName: string;
     lastName: string;
@@ -134,9 +160,22 @@ export type AppState = {
     idType: string;
     idFront: boolean;
     idBack: boolean;
+    /** Skipping the ID step means no Verified badge and no publishing until it is done. */
+    verification: 'verified' | 'skipped';
     notifications: boolean | null;
     decisions: Record<string, ApplicantStatus>;
   };
+};
+
+const blankApplication: Application = {
+  status: 'none',
+  listingId: 'cozy-loft',
+  about: { name: juan.name, phone: juan.phone, email: juan.email, address: juan.address, occupants: juan.occupants, gender: 'Male' },
+  work: { employer: juan.employer, jobTitle: juan.jobTitle, income: '68,500', years: juan.years },
+  docs: { id: true, payslip: false },
+  moveIn: juan.moveIn,
+  message: juan.message,
+  submittedAt: null,
 };
 
 export const initialState: AppState = {
@@ -161,16 +200,11 @@ export const initialState: AppState = {
   filters: { moveIn: null, verifiedOnly: false, types: [], amenities: [], price: [0, PRICE_MAX] },
   conversation: seedConversation,
   draft: initialDraft,
-  application: {
-    status: 'none',
-    listingId: 'cozy-loft',
-    about: { name: juan.name, phone: juan.phone, email: juan.email, address: juan.address, occupants: juan.occupants, gender: 'Male' },
-    work: { employer: juan.employer, jobTitle: juan.jobTitle, income: '68,500', years: juan.years },
-    docs: { id: true, payslip: false },
-    moveIn: juan.moveIn,
-    message: juan.message,
-    submittedAt: null,
-  },
+  application: blankApplication,
+  past: [
+    { ...blankApplication, listingId: 'spacious-3br', status: 'submitted', viewing: true },
+    { ...blankApplication, listingId: 'river-studio', status: 'submitted' },
+  ],
   landlord: {
     firstName: shiela.firstName,
     lastName: shiela.lastName,
@@ -180,10 +214,76 @@ export const initialState: AppState = {
     idType: "Driver's license",
     idFront: false,
     idBack: false,
+    verification: 'verified', // the demo starts after onboarding
     notifications: null,
     decisions: Object.fromEntries(applicants.map((a) => [a.id, a.status])),
   },
 };
+
+/* ---------- Rules both roles share ---------- */
+
+/** Every application Juan has actually sent, newest first. */
+export const sentApplications = (s: AppState) => (s.application.status === 'none' ? s.past : [s.application, ...s.past]);
+export const applicationFor = (s: AppState, listingId: string) => sentApplications(s).find((a) => a.listingId === listingId);
+/** Juan reaches Shiela only through a home that is hers. */
+export const shielaApplication = (s: AppState) => sentApplications(s).find((a) => isShielas(listingById(a.listingId)));
+/** Every other landlord in the demo is verified; Shiela's badge follows her ID step. */
+export const isVerified = (s: AppState, l: Landlord) => l.name !== landlords.shiela.name || s.landlord.verification === 'verified';
+
+/** Shiela's applicants with their live status, home and score. Juan is absent until he applies to her. */
+export function applicantQueue(s: AppState): Applicant[] {
+  const mine = shielaApplication(s);
+  const score = computeScore(s.tenant.history === 'skipped' ? [] : juanLedger);
+  return applicants
+    .filter((a) => a.id !== 'juan' || mine)
+    .map((a) => ({ ...a, status: s.landlord.decisions[a.id] ?? a.status }))
+    .map((a) => (a.id !== 'juan' || !mine ? a : { ...a, listingId: mine.listingId, score: score.kind === 'scored' ? score.score : 0, building: score.kind !== 'scored' }));
+}
+export const isWaiting = (a: Applicant) => a.status === 'Under review' || a.status === 'Pending';
+
+function startApplicationIn(s: AppState, listingId: string): AppState {
+  const cur = s.application;
+  if (cur.listingId === listingId) return s;
+  const host = listingById(listingId).landlord.name.split(' ')[0];
+  return {
+    ...s,
+    past: cur.status === 'none' ? s.past : [cur, ...s.past],
+    application: { ...cur, listingId, status: 'none', submittedAt: null, viewing: false, message: cur.message.replace(/^Hi \w+!/, `Hi ${host}!`) },
+  };
+}
+
+export function submitApplicationIn(s: AppState, patch: Partial<Application> = {}): AppState {
+  const application: Application = { ...s.application, ...patch, status: 'submitted', submittedAt: 'Today, 9:41 AM' };
+  if (!isShielas(listingById(application.listingId))) return { ...s, application };
+  return {
+    ...s,
+    application,
+    landlord: { ...s.landlord, decisions: { ...s.landlord.decisions, juan: 'Under review' } },
+    conversation: [...s.conversation, { from: 'juan', text: application.message }, { from: 'shiela', text: RECEIPT }],
+  };
+}
+
+function decideIn(s: AppState, id: string, status: ApplicantStatus): AppState {
+  const landlord = { ...s.landlord, decisions: { ...s.landlord.decisions, [id]: status } };
+  if (id !== 'juan') return { ...s, landlord };
+  const target = shielaApplication(s);
+  if (!target) return s; // nothing to decide until he applies
+  const next = (a: Application): Application => (a === target ? { ...a, status: status === 'Approved' ? 'approved' : status === 'Declined' ? 'declined' : 'submitted' } : a);
+  const chat = s.conversation.filter((m) => m.from !== 'shiela' || !DECISION.test(m.text));
+  const note =
+    status === 'Approved'
+      ? 'Congrats Juan! Your application is approved 🎉 Let’s set your move-in date.'
+      : status === 'Declined'
+        ? 'Thanks so much for applying, Juan. I’ve gone with another applicant this time — wishing you the best in your search.'
+        : null;
+  return { ...s, landlord, application: next(s.application), past: s.past.map(next), conversation: note ? [...chat, { from: 'shiela', text: note }] : chat };
+}
+
+/** The side panel can open a screen that only exists after Juan applies; give it an application to show. */
+export function withSample(s: AppState, decided: boolean): AppState {
+  const sent = shielaApplication(s) ? s : submitApplicationIn(startApplicationIn(s, 'cozy-loft'));
+  return decided && shielaApplication(sent)?.status === 'submitted' ? decideIn(sent, 'juan', 'Approved') : sent;
+}
 
 type Action =
   | { type: 'patch'; fn: (s: AppState) => AppState }
@@ -194,7 +294,7 @@ function reducer(state: AppState, action: Action): AppState {
   return action.fn(state);
 }
 
-const KEY = 'espas-you-prototype/v4';
+const KEY = 'espas-you-prototype/v5';
 
 function load(): AppState {
   try {
@@ -202,8 +302,6 @@ function load(): AppState {
     if (!raw) return initialState;
     const parsed = JSON.parse(raw) as Partial<AppState>;
     const state = { ...initialState, ...parsed };
-    // Saved before the chip was renamed: keep the pick selectable.
-    state.tenant = { ...state.tenant, preferences: state.tenant.preferences.map((p) => (p === '✅ Verified Landlord' ? '✅ Verified landlord' : p)) };
     syncPublished(state.draft);
     return state;
   } catch {
@@ -216,6 +314,7 @@ type Store = {
   update: (fn: (s: AppState) => AppState) => void;
   reset: () => void;
   toggleFavorite: (id: string) => void;
+  startApplication: (listingId: string) => void;
   decide: (applicantId: string, status: ApplicantStatus) => void;
   send: (from: ChatMessage['from'], text: string) => void;
 };
@@ -246,30 +345,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [update],
   );
 
-  const decide = useCallback(
-    (applicantId: string, status: ApplicantStatus) =>
-      update((s) => ({
-        ...s,
-        landlord: { ...s.landlord, decisions: { ...s.landlord.decisions, [applicantId]: status } },
-        application:
-          applicantId === 'juan' && s.application.status !== 'none'
-            ? { ...s.application, status: status === 'Approved' ? 'approved' : status === 'Declined' ? 'declined' : 'submitted' }
-            : s.application,
-        conversation:
-          applicantId !== 'juan'
-            ? s.conversation
-            : status === 'Approved'
-              ? [...s.conversation, { from: 'shiela', text: 'Congrats Juan! Your application is approved 🎉 Let’s set your move-in date.' }]
-              : status === 'Declined'
-                ? [...s.conversation, { from: 'shiela', text: 'Thanks so much for applying, Juan. I’ve gone with another applicant this time — wishing you the best in your search.' }]
-                : s.conversation.filter((m, i) => i < seedConversation.length || !/Congrats Juan|another applicant/.test(m.text)),
-      })),
-    [update],
-  );
+  const startApplication = useCallback((listingId: string) => update((s) => startApplicationIn(s, listingId)), [update]);
+  const decide = useCallback((applicantId: string, status: ApplicantStatus) => update((s) => decideIn(s, applicantId, status)), [update]);
 
   const send = useCallback((from: ChatMessage['from'], text: string) => update((s) => ({ ...s, conversation: [...s.conversation, { from, text }] })), [update]);
 
-  const value = useMemo(() => ({ state, update, reset, toggleFavorite, decide, send }), [state, update, reset, toggleFavorite, decide, send]);
+  const value = useMemo(() => ({ state, update, reset, toggleFavorite, startApplication, decide, send }), [state, update, reset, toggleFavorite, startApplication, decide, send]);
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }
 

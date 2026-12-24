@@ -7,9 +7,9 @@ import { BackButton, Button } from '../../components/Controls';
 import { TenantBottomNav, toast } from '../../components/Feed';
 import { SuccessBadge } from '../../components/Success';
 import { emojiFor } from '../../data/emoji';
-import { avatars, juan, landlordThreads, listingById, listings, peso, savedLabels, threads, type Listing } from '../../data/mock';
+import { avatars, isShielas, juan, landlordThreads, listingById, peso, ratingLabel, savedLabels, threads, type Listing } from '../../data/mock';
 import { useNav, useParams } from '../../nav/Navigator';
-import { seedConversation, useStore, useTenantScore, type ChatMessage } from '../../state/store';
+import { applicationFor, isVerified, seedConversation, sentApplications, shielaApplication, useStore, useTenantScore, type Application, type ChatMessage } from '../../state/store';
 import type { ScreenId } from '../registry';
 import './inbox.css';
 
@@ -61,6 +61,7 @@ type RowProps = { listing: Listing; kicker: string; status?: { label: string; to
 
 /** `Card / Listing Row` — the card itself, shared by Favorites and Applications. */
 function RowCard({ listing, kicker, status, onUnsave }: Omit<RowProps, 'onOpen' | 'index'>) {
+  const { state } = useStore();
   return (
     <>
       <div className="lrow__img">
@@ -94,14 +95,16 @@ function RowCard({ listing, kicker, status, onUnsave }: Omit<RowProps, 'onOpen' 
         <p className="lrow__row lrow__row--ll">
           <span className="lrow__llwrap">
             <img className="lrow__ll" src={listing.id === 'cozy-loft' ? '/figma/landlord-shiela.webp' : listing.landlord.avatar} alt="" draggable={false} />
-            <span className="lrow__check">
-              <img src="/figma/icon-check-white-12.svg" alt="" />
-            </span>
+            {isVerified(state, listing.landlord) && (
+              <span className="lrow__check">
+                <img src="/figma/icon-check-white-12.svg" alt="" />
+              </span>
+            )}
           </span>
           {listing.landlord.name}
           <img src="/figma/dot-575757-4.svg" width={4} height={4} alt="" />
-          {listing.rating.toFixed(2)}
-          <img src="/figma/icon-star-yellow-12.svg" width={12} height={12} alt="" />
+          {ratingLabel(listing)}
+          {listing.reviews > 0 && <img src="/figma/icon-star-yellow-12.svg" width={12} height={12} alt="" />}
         </p>
         {status && (
           <motion.span layout className={`status-pill status-pill--${status.tone}`}>
@@ -340,27 +343,29 @@ export function Favorites() {
 /* Application List                                                    */
 /* ------------------------------------------------------------------ */
 
+const statusOf = (a: Application) =>
+  a.viewing
+    ? { label: 'Viewing scheduled', tone: 'neutral' }
+    : {
+        approved: { label: 'Approved', tone: 'good' },
+        declined: { label: 'Declined', tone: 'bad' },
+        submitted: { label: 'Under review', tone: 'warn' },
+        none: { label: 'Draft · not submitted', tone: 'neutral' },
+      }[a.status];
+
 type AppTab = 'All' | 'Under review' | 'Drafts';
 
 export function ApplicationList() {
   const nav = useNav<ScreenId>();
   const { state } = useStore();
   const [tab, setTab] = useState<AppTab>('All');
-  const app = state.application;
-  const heroStatus =
-    app.status === 'approved'
-      ? { label: 'Approved', tone: 'good' }
-      : app.status === 'declined'
-        ? { label: 'Declined', tone: 'bad' }
-        : app.status === 'submitted'
-          ? { label: 'Under review', tone: 'warn' }
-          : { label: 'Draft · not submitted', tone: 'neutral' };
-  const rows = [
-    { listing: listingById(app.listingId), kicker: app.submittedAt ? `Submitted ${app.submittedAt}` : 'Added August 14', status: heroStatus, open: () => (app.status === 'none' ? nav.push('apply1') : nav.push('applicationStatus')) },
-    { listing: listings.spacious3br, kicker: 'Listed April 14', status: { label: 'Viewing scheduled', tone: 'neutral' }, open: () => nav.push('viewListing', { params: { id: 'spacious-3br' } }) },
-    { listing: listings.riverStudio, kicker: 'Updated April 19', status: { label: 'Under review', tone: 'warn' }, open: () => nav.push('viewListing', { params: { id: 'river-studio' } }) },
-  ];
-  const hasDraft = app.status === 'none';
+  const hasDraft = state.application.status === 'none';
+  const rows = [state.application, ...state.past].map((a) => ({
+    listing: listingById(a.listingId),
+    kicker: a.submittedAt ? `Submitted ${a.submittedAt}` : (savedLabels[a.listingId] ?? 'Started just now'),
+    status: statusOf(a),
+    open: () => (a.status === 'none' ? nav.push('apply1') : nav.push('applicationStatus', { params: { id: a.listingId } })),
+  }));
   const shown = rows.filter((r) => tab === 'All' || (tab === 'Drafts' ? r.status.label.startsWith('Draft') : r.status.label === 'Under review'));
   return (
     <Screen indicator="grey" footer={<TenantBottomNav active="account" />}>
@@ -396,7 +401,7 @@ export function Messages() {
   const preview = conversationPreview(state.conversation, 'juan');
   const list = threads
     .map((t) => (t.name === 'Shiela Mae Smith' ? { ...t, ...preview } : t))
-    .filter((t) => (tab === 'Unread' ? t.unread && !read.includes(t.name) : tab === 'Applications' ? /review|application|approved/i.test(t.snippet) : true))
+    .filter((t) => (tab === 'Unread' ? t.unread && !read.includes(t.name) : tab === 'Applications' ? /review|appl|approved/i.test(t.snippet) : true))
     .filter((t) => !query || t.name.toLowerCase().includes(query.toLowerCase()));
 
   return (
@@ -489,6 +494,7 @@ export function ChatThread() {
   const nav = useNav();
   const { name = 'Shiela Mae Smith' } = useParams<{ name: string }>();
   const { state, send } = useStore();
+  const toShiela = shielaApplication(state);
   const t = [...threads, ...landlordThreads].find((x) => x.name === name) ?? threads[0];
   // Juan and Shiela share one conversation; whoever is viewing is "me".
   const viewer: ChatMessage['from'] | null = name === 'Shiela Mae Smith' ? 'juan' : name === 'Juan Dela Cruz' ? 'shiela' : null;
@@ -542,7 +548,7 @@ export function ChatThread() {
         </span>
         <div className="chat__who">
           <p className="t-b1-semibold">{name}</p>
-          <p className="t-b3 c-grey">{name === 'Juan Dela Cruz' ? 'Applicant · Cozy Loft in Uptown Center' : `${t.property} · usually replies within a day`}</p>
+          <p className="t-b3 c-grey">{name === 'Juan Dela Cruz' ? (toShiela ? `Applicant · ${listingById(toShiela.listingId).title}` : `Inquiry · ${t.property}`) : `${t.property} · usually replies within a day`}</p>
         </div>
       </div>
       <div className="scroll chat">
@@ -574,6 +580,7 @@ export function Account() {
   const nav = useNav<ScreenId>();
   const { state, update } = useStore();
   const notif = state.tenant.notifications ?? true;
+  const sent = sentApplications(state);
   const score = useTenantScore();
   const Row = ({ icon, w, h, label, value, badge, onClick, trailing }: { icon: string; w: number; h: number; label: string; value?: string; badge?: number; onClick?: () => void; trailing?: React.ReactNode }) => (
     <motion.div role="button" tabIndex={0} className="arow" onClick={onClick} onKeyDown={(e) => e.key === 'Enter' && onClick?.()} whileTap={{ backgroundColor: 'rgba(0,0,0,0.03)' }}>
@@ -626,7 +633,7 @@ export function Account() {
         <div className="agroup">
           <Row icon="icon-user" w={16.6667} h={18.5} label="Personal information" onClick={() => nav.push('apply1', { params: { review: true } })} />
           <Row icon="icon-shield-outline" w={16.6667} h={20.3333} label="Identity verification" value="Verified" onClick={() => nav.push('scoreDetails')} />
-          <Row icon="icon-file-text" w={16.6667} h={20.3333} label="My applications" value="3 active" badge={state.application.status === 'approved' ? 1 : undefined} onClick={() => nav.push('applicationList', { transition: 'dissolve' })} />
+          <Row icon="icon-file-text" w={16.6667} h={20.3333} label="My applications" value={`${sent.filter((a) => a.status !== 'declined').length} active`} badge={sent.filter((a) => a.status === 'approved').length || undefined} onClick={() => nav.push('applicationList', { transition: 'dissolve' })} />
         </div>
         <div className="agroup">
           <Row icon="feather:chevrons-down" w={22} h={22} label="Payment methods" value="GCash" onClick={() => toast('GCash •••• 4922 is your default')} />
@@ -652,7 +659,8 @@ export function Account() {
 export function ApplicationStatus() {
   const nav = useNav<ScreenId>();
   const { state } = useStore();
-  const app = state.application;
+  const { id } = useParams<{ id: string }>();
+  const app = (id && applicationFor(state, id)) || state.application;
   const l = listingById(app.listingId);
   const approved = app.status === 'approved';
   const declined = app.status === 'declined';
@@ -661,7 +669,7 @@ export function ApplicationStatus() {
     ? 'Your application has been approved by the landlord'
     : declined
       ? `${l.landlord.name.split(' ')[0]} chose another applicant. Your Reliability Score is unaffected.`
-      : `${l.landlord.name.split(' ')[0]} is reviewing your details. Switch to the landlord journey to decide.`;
+      : `${l.landlord.name.split(' ')[0]} is reviewing your details.${isShielas(l) ? ' Switch to the landlord journey to decide.' : ''}`;
 
   return (
     <Screen tone="light" indicator="dark" backdrop={<div className="sent__hero approved__hero"><img src={l.id === 'cozy-loft' ? '/figma/listing-hero.webp' : l.image} alt="" /></div>}>
@@ -698,7 +706,7 @@ export function ApplicationStatus() {
             </p>
             <p className="applying__row applying__row--small">
               <span className="applying__rating">
-                Place {l.rating.toFixed(2)} · Host {l.landlord.rating.toFixed(2)}
+                Place {ratingLabel(l)} · Host {l.landlord.rating.toFixed(2)}
               </span>
             </p>
           </div>
@@ -706,7 +714,7 @@ export function ApplicationStatus() {
         <motion.div className="sent__buttons" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.55, duration: 0.5, ease: spring }}>
           <Button onClick={() => nav.push('chatThread', { params: { name: l.landlord.name } })}>Message landlord</Button>
           {approved ? (
-            <Button variant="secondary" className="btn--outline-light" onClick={() => nav.push('rateStay')}>
+            <Button variant="secondary" className="btn--outline-light" onClick={() => nav.push('rateStay', { params: { id: l.id } })}>
               Skip ahead: rate your stay
             </Button>
           ) : (

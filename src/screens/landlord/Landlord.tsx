@@ -5,16 +5,16 @@ import { HomeIndicator, Screen, StatusBar } from '../../components/Chrome';
 import { DUR, EASE, revealInRow } from '../../lib/motion';
 import { Icon3D, IconLabel } from '../../components/Icon3D';
 import { BackLink, Button, PhoneField, PrimaryWithSkip, ProgressBar, RadioCard, TitleBlock } from '../../components/Controls';
-import { ratingShort, toast } from '../../components/Feed';
+import { CardRating, toast } from '../../components/Feed';
 import { Overlay } from '../../components/Inputs';
 import { SuccessBadge } from '../../components/Success';
 import { emojiFor } from '../../data/emoji';
-import { applicants, juan, landlordListings, landlordThreads, listings, peso, type Applicant, type ApplicantStatus } from '../../data/mock';
-import { applicantLedgers, band, computeScore, juanLedger } from '../../data/score';
+import { isOccupied, juan, landlordListings, landlords, landlordThreads, listingById, peso, ratingLabel, type Applicant, type ApplicantStatus, type Listing } from '../../data/mock';
+import { applicantLedgers, band, computeScore } from '../../data/score';
 import { ScoreFactors, ScoreRing } from '../trust/Trust';
 import '../trust/trust.css';
 import { Portal, useNav, useParams } from '../../nav/Navigator';
-import { draftToListing, initialDraft, useStore } from '../../state/store';
+import { applicantQueue, draftToListing, initialDraft, isVerified, isWaiting, shielaApplication, useStore } from '../../state/store';
 import { NotificationsStep, ReliabilityScore, rise } from '../onboarding/Onboarding';
 import type { ScreenId } from '../registry';
 import '../apply/apply.css';
@@ -28,16 +28,18 @@ const spring = [0.32, 0.72, 0, 1] as const;
 /* Landlord onboarding frame — header fixed, form scrolls, CTA pinned  */
 /* ------------------------------------------------------------------ */
 
-export function LandlordFrame({ step, children, cta, ctaSpace = 125 }: { step: number; children: ReactNode; cta: ReactNode; ctaSpace?: number }) {
+export function LandlordFrame({ step, children, cta, ctaSpace = 125 }: { step?: number; children: ReactNode; cta: ReactNode; ctaSpace?: number }) {
   const nav = useNav();
   return (
     <Screen indicator="grey">
       <div className="step__back" style={{ left: 28, top: 19 }}>
         <BackLink onClick={nav.back} />
       </div>
-      <div className="step-scroll__progress" style={{ top: 79 }}>
-        <ProgressBar step={step} />
-      </div>
+      {step && (
+        <div className="step-scroll__progress" style={{ top: 79 }}>
+          <ProgressBar step={step} />
+        </div>
+      )}
       <div className="scroll ll-scroll" style={{ bottom: ctaSpace }}>
         <div className="ll-content">{children}</div>
       </div>
@@ -164,21 +166,33 @@ export function LandlordVerify({ autoScan = false }: { autoScan?: boolean }) {
   const [idType, setIdType] = useState(ll.idType);
   const [scan, setScan] = useState<null | 'front' | 'back'>(autoScan ? 'front' : null);
   const captured = ll.idFront && ll.idBack;
+  /** Opened from Add Listing: verify, then return to the review step. */
+  const { toPublish } = useParams<{ toPublish: boolean }>();
+  const finish = (verification: 'verified' | 'skipped') => {
+    update((s) => ({ ...s, landlord: { ...s.landlord, verification } }));
+    if (!toPublish) return nav.push('landlordNotifications');
+    if (verification === 'verified') toast('ID verified · you can publish now');
+    nav.back();
+  };
 
   return (
     <LandlordFrame
-      step={4}
+      step={toPublish ? undefined : 4}
       cta={
         <PrimaryWithSkip
           label={captured ? 'Submit' : 'Next'}
-          skipLabel="Skip this process"
-          onPrimary={() => (captured ? nav.push('landlordNotifications') : setScan(ll.idFront ? 'back' : 'front'))}
-          onSkip={() => nav.push('landlordNotifications')}
+          skipLabel={toPublish ? 'Not now' : 'Skip this process'}
+          onPrimary={() => (captured ? finish('verified') : setScan(ll.idFront ? 'back' : 'front'))}
+          onSkip={() => finish('skipped')}
         />
       }
     >
       <motion.div {...rise()}>
-        <TitleBlock subtitle="4 / 5" title="Verify your identity" description="Upload an ID for identity verification. Check the Privacy Policy for handling details." />
+        <TitleBlock
+          subtitle={toPublish ? 'Before you publish' : '4 / 5'}
+          title="Verify your identity"
+          description={toPublish ? 'Publishing needs a verified ID. Your draft is saved.' : 'You need this to publish a listing and earn the Verified badge. You can skip it and do it later.'}
+        />
       </motion.div>
       <motion.div className="ll-fields" {...rise(0.06)}>
         <p className="t-h4">Upload a valid ID</p>
@@ -406,13 +420,16 @@ export function LandlordNotifications() {
 }
 
 export function TrustedTenants() {
+  const nav = useNav<ScreenId>();
+  const addListing = useAddListing();
   return (
     <ReliabilityScore
       role="landlord"
       title="Peace of mind with every tenant"
       body="See each applicant’s payment record, income and documents on one screen. The score is one input. You make the call."
       cta="List my property"
-      next="landlordEndOfOnboarding"
+      onNext={addListing}
+      onSkip={() => nav.push('landlordEndOfOnboarding')}
     />
   );
 }
@@ -421,7 +438,59 @@ export function TrustedTenants() {
 /* Landlord / Dashboard                                                */
 /* ------------------------------------------------------------------ */
 
-export const occupied = (id: string) => id !== 'cozy-loft' && id !== 'shiela-new';
+/** Opens Add Listing; a draft that is already live makes way for a fresh one. */
+function useAddListing() {
+  const nav = useNav<ScreenId>();
+  const { state, update } = useStore();
+  return () => {
+    if (state.draft.published) update((s) => ({ ...s, draft: { ...initialDraft, title: '', photos: [] } }));
+    nav.push('addListing1');
+  };
+}
+
+type Standing = { kind: 'occupied' | 'pending' | 'applicants' | 'new'; apps: Applicant[] };
+
+/** Shiela's homes, who applied to each, and where a tap leads. One source for Home and Listings. */
+function useMyListings() {
+  const nav = useNav<ScreenId>();
+  const { state } = useStore();
+  const queue = applicantQueue(state);
+  const mine = state.draft.published ? [draftToListing(state.draft), ...landlordListings] : landlordListings;
+  const standing = (l: Listing): Standing => {
+    const apps = queue.filter((a) => a.listingId === l.id);
+    const kind = isOccupied(l) ? 'occupied' : apps.some((a) => a.status === 'Approved') ? 'pending' : apps.length ? 'applicants' : 'new';
+    return { kind, apps };
+  };
+  const view = (l: Listing) => nav.push('viewListing', { params: { id: l.id, owner: true } });
+  const open = (l: Listing) => {
+    const { kind, apps } = standing(l);
+    if (kind === 'occupied' || kind === 'new') return view(l);
+    const next = kind === 'pending' ? apps.find((a) => a.status === 'Approved')! : (apps.find(isWaiting) ?? apps[0]);
+    nav.push('reviewApplicant', { params: { id: next.id } });
+  };
+  return { queue, mine, standing, view, open };
+}
+
+function MoreButton({ listing, onView }: { listing: Listing; onView: (l: Listing) => void }) {
+  return (
+    <button
+      type="button"
+      className="glass-btn llcard__more"
+      aria-label={`View ${listing.title}`}
+      onClick={(e) => {
+        e.stopPropagation();
+        onView(listing);
+      }}
+    >
+      •••
+    </button>
+  );
+}
+
+const useAccountLine = () => {
+  const { state } = useStore();
+  return `Signed in as Shiela Mae Smith · ${isVerified(state, landlords.shiela) ? 'Verified landlord' : 'ID not verified yet'}`;
+};
 
 const statusTone: Record<ApplicantStatus, string> = { 'Under review': 'warn', Pending: 'neutral', Approved: 'good', Declined: 'bad' };
 
@@ -429,30 +498,31 @@ export type LTab = 'home' | 'listings' | 'messages' | 'account';
 
 export function LandlordDashboard() {
   const nav = useNav<ScreenId>();
-  const { state, update } = useStore();
+  const { state } = useStore();
+  const { queue, mine, standing, view, open } = useMyListings();
+  const addListing = useAddListing();
+  const accountLine = useAccountLine();
   const [filter, setFilter] = useState('All listings');
   const [query, setQuery] = useState('');
   const [tab, setTab] = useState<LTab>('home');
   const scrollRef = useRef<HTMLDivElement>(null);
-  const decisions = state.landlord.decisions;
-  const juanNew = state.application.status === 'submitted' && decisions.juan === 'Under review';
+  const juanNew = queue.some((a) => a.id === 'juan' && isWaiting(a));
 
-  const mine = state.draft.published ? [draftToListing(state.draft), ...landlordListings] : landlordListings;
   const shownListings = mine.filter((l) => {
     if (query && !l.title.toLowerCase().includes(query.toLowerCase())) return false;
-    if (filter === 'Occupied') return occupied(l.id);
-    if (filter === 'Vacant' || filter === 'New applications') return !occupied(l.id);
+    if (filter === 'Occupied') return isOccupied(l);
+    if (filter === 'Vacant') return !isOccupied(l);
+    if (filter === 'New applications') return standing(l).apps.some(isWaiting);
     return true;
   });
-  const shownApplicants = liveApplicants(state.tenant.history)
-    .map((a) => ({ ...a, status: decisions[a.id] ?? a.status }))
+  const shownApplicants = queue
     .filter((a) => !query || a.name.toLowerCase().includes(query.toLowerCase()))
-    .filter((a) => filter !== 'New applications' || a.status === 'Under review' || a.status === 'Pending');
+    .filter((a) => filter !== 'New applications' || isWaiting(a));
 
   const goTab = (t: LTab) => {
     setTab(t);
     if (t === 'home') scrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
-    else if (t === 'account') toast('Signed in as Shiela Mae Smith · Verified landlord');
+    else if (t === 'account') toast(accountLine);
     else nav.reset([tabScreen[t]], { transition: 'smart' });
   };
 
@@ -468,12 +538,7 @@ export function LandlordDashboard() {
                 <span className="t-b2 c-grey">Property, tenant, or applicant</span>
               </span>
             </label>
-            <motion.button type="button" className="ldash__add" whileTap={{ scale: 0.9, rotate: 90 }} onClick={() => {
-                if (state.draft.published) update((s) => ({ ...s, draft: { ...initialDraft, title: '', photos: [] } }));
-                nav.push('addListing1');
-              }}
-              aria-label="Add listing"
-            >
+            <motion.button type="button" className="ldash__add" whileTap={{ scale: 0.9, rotate: 90 }} onClick={addListing} aria-label="Add listing">
               <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden>
                 <path d="M12 5v14M5 12h14" stroke="#1e1e1e" strokeWidth="2.5" strokeLinecap="round" />
               </svg>
@@ -502,7 +567,9 @@ export function LandlordDashboard() {
           </button>
           <div className="dash-section__list scroll-x" style={{ minHeight: 272 }}>
             <AnimatePresence mode="popLayout" initial={false}>
-              {shownListings.map((l, i) => (
+              {shownListings.map((l, i) => {
+                const { kind, apps } = standing(l);
+                return (
                 <motion.div
                   key={l.id}
                   layout
@@ -512,59 +579,55 @@ export function LandlordDashboard() {
                   exit={{ opacity: 0, scale: 0.9 }}
                   transition={{ duration: 0.4, ease: spring, delay: i * 0.05 }}
                   whileTap={{ scale: 0.97 }}
-                  onClick={() =>
-                    l.id === 'shiela-new'
-                      ? nav.push('viewListing', { params: { id: l.id } })
-                      : occupied(l.id)
-                        ? toast(`${l.title} is occupied · rent on track`)
-                        : nav.push('reviewApplicant', { params: { id: 'juan' } })
-                  }
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => open(l)}
+                  onKeyDown={(e) => e.key === 'Enter' && e.target === e.currentTarget && open(l)}
                 >
                   <div className="lcard__image">
                     <img src={l.id === 'cozy-loft' ? '/figma/landlord-card-cozy-loft.webp' : l.image} alt="" loading="lazy" />
                   </div>
                   <div className="lcard__info">
-                    <span className="noissue-tag">No issues</span>
+                    {kind === 'occupied' && <span className="noissue-tag">No issues</span>}
                     <p className="t-b2-medium lcard__title">{l.title}</p>
                     <p className="t-h4">{peso(l.price)} / month</p>
                     <div className="lcard__row">
-                      <p className="lcard__meta">{l.id === 'shiela-new' ? `Up to ${l.maxOccupants} pax · no tenant yet` : '1 adult + 2 kids'}</p>
-                      <p className="lcard__rating">
-                        {ratingShort(l.rating)}
-                        <img src="/figma/icon-star-12.svg" width={12} height={12} alt="" />
-                      </p>
+                      <p className="lcard__meta">{kind === 'occupied' ? '1 adult + 2 kids' : `Up to ${l.maxOccupants ?? 4} occupants`}</p>
+                      <CardRating listing={l} />
                     </div>
                   </div>
                   <div className="lcard__overlay">
                     <span className="verified-glass">
-                      {l.id === 'shiela-new' ? (
+                      {kind === 'new' ? (
                         <span>New · Vacant</span>
-                      ) : occupied(l.id) ? (
+                      ) : kind === 'pending' ? (
+                        <span>Pending move-in</span>
+                      ) : kind === 'occupied' ? (
                         <>
                           <img src={l.landlord.avatar} width={20} height={20} alt="" />
                           <span>Occupied</span>
                         </>
                       ) : (
                         <>
-                          <img src={juan.avatar} width={20} height={20} alt="" />
-                          <span className="applicants-count">+{applicants.length - 1}</span>
-                          <span>Applicants</span>
+                          <img src={(apps.find(isWaiting) ?? apps[0]).avatar} width={20} height={20} alt="" />
+                          {apps.length > 1 && <span className="applicants-count">+{apps.length - 1}</span>}
+                          <span>{apps.length > 1 ? 'Applicants' : 'Applicant'}</span>
                         </>
                       )}
                     </span>
-                    <span className="glass-btn llcard__more">•••</span>
+                    <MoreButton listing={l} onView={view} />
                   </div>
                 </motion.div>
-              ))}
+                );
+              })}
             </AnimatePresence>
             {shownListings.length === 0 && <p className="dash-section__empty t-b2 c-grey">No listings match.</p>}
           </div>
         </section>
 
         <section className="dash-section ldash__section">
-          <div className="dash-section__head">
+          <div className="dash-section__head" style={{ cursor: 'default' }}>
             <span className="t-h4">Recent applications</span>
-            <img src="/figma/icon-chevron-right-18.svg" width={18} height={18} alt="" />
           </div>
           <div className="apps">
             <AnimatePresence initial={false}>
@@ -591,7 +654,7 @@ export function LandlordDashboard() {
                     <span className="app-row__meta">
                       <ScoreChip a={a} />
                       <span className="app-row__dot" />
-                      <span className="app-row__addr">{a.id === 'juan' ? 'Cozy Loft in Uptown Center' : a.address}</span>
+                      <span className="app-row__addr">{a.id === 'juan' ? listingById(a.listingId).title : a.address}</span>
                     </span>
                   </span>
                   <span className="app-row__right">
@@ -640,16 +703,18 @@ const tabScreen: Record<Exclude<LTab, 'account'>, ScreenId> = { home: 'landlordD
 
 export function LandlordBottomNav({ active, onPick }: { active: LTab; onPick?: (t: LTab) => void }) {
   const nav = useNav<ScreenId>();
+  const accountLine = useAccountLine();
+  const { mine } = useMyListings();
   const pick =
     onPick ??
     ((t: LTab) => {
       if (t === active) return;
-      if (t === 'account') toast('Signed in as Shiela Mae Smith · Verified landlord');
+      if (t === 'account') toast(accountLine);
       else nav.reset([tabScreen[t]], { transition: 'smart' });
     });
   const items: { tab: LTab; label: string; icon: ReactNode; badge?: number }[] = [
     { tab: 'home', label: 'Home', icon: <Home size={24} strokeWidth={2} /> },
-    { tab: 'listings', label: 'Listings', icon: <Grid size={24} strokeWidth={2} />, badge: 4 },
+    { tab: 'listings', label: 'Listings', icon: <Grid size={24} strokeWidth={2} />, badge: mine.length },
     { tab: 'messages', label: 'Messages', icon: <MessageCircle size={24} strokeWidth={2} />, badge: 1 },
     { tab: 'account', label: 'Account', icon: <img className={`bnav__avatar ${active === 'account' ? 'is-active' : ''}`} src="/figma/landlord-shiela.webp" width={24} height={24} alt="" style={{ objectPosition: 'top' }} /> },
   ];
@@ -674,18 +739,15 @@ type ListTab = 'All' | 'Available now' | 'Drafts';
 
 export function LandlordListings() {
   const nav = useNav<ScreenId>();
-  const { state, update } = useStore();
+  const { state } = useStore();
+  const { queue, mine, standing, view, open } = useMyListings();
+  const addProperty = useAddListing();
   const [tab, setTab] = useState<ListTab>('All');
   const d = state.draft;
-  const mine = d.published ? [draftToListing(d), ...landlordListings] : landlordListings;
-  const waiting = applicants.filter((a) => ['Under review', 'Pending'].includes(state.landlord.decisions[a.id] ?? a.status)).length;
-  const rows = tab === 'Drafts' ? [] : mine.filter((l) => tab === 'All' || !occupied(l.id));
+  const waiting = queue.filter(isWaiting).length;
+  const rows = tab === 'Drafts' ? [] : mine.filter((l) => tab === 'All' || ['new', 'applicants'].includes(standing(l).kind));
   const showDraft = !d.published && (tab === 'Drafts' || tab === 'All');
   const draftSteps = [d.title && d.address, d.bedrooms, d.photos.length, d.rent, false].filter(Boolean).length;
-  const addProperty = () => {
-    if (d.published) update((s) => ({ ...s, draft: { ...initialDraft, title: '', photos: [] } }));
-    nav.push('addListing1');
-  };
   const sub = `${mine.length} ${mine.length === 1 ? 'property' : 'properties'} · ${waiting} awaiting review`;
 
   return (
@@ -713,7 +775,6 @@ export function LandlordListings() {
                   <span className="verified-glass">
                     <span><IconLabel text="✏️ Draft" /></span>
                   </span>
-                  <span className="glass-btn llcard__more">•••</span>
                 </div>
                 <div className="llist__body">
                   <div className="llist__top">
@@ -731,9 +792,13 @@ export function LandlordListings() {
               </motion.div>
             )}
             {rows.map((l, i) => {
-              const isNew = l.id === 'shiela-new';
-              const occ = occupied(l.id);
-              const status = isNew ? { cls: 'new', label: 'New · Vacant' } : occ ? { cls: 'good', label: 'Occupied' } : { cls: 'warn', label: `${applicants.length} applicants` };
+              const { kind, apps } = standing(l);
+              const status = {
+                new: { cls: 'new', label: 'New · Vacant' },
+                occupied: { cls: 'good', label: 'Occupied' },
+                pending: { cls: 'good', label: 'Pending move-in' },
+                applicants: { cls: 'warn', label: `${apps.length} applicant${apps.length === 1 ? '' : 's'}` },
+              }[kind];
               return (
                 <motion.div
                   layout
@@ -746,36 +811,34 @@ export function LandlordListings() {
                   exit={{ opacity: 0, scale: 0.95 }}
                   transition={{ duration: 0.4, ease: spring, delay: i * 0.05 }}
                   whileTap={{ scale: 0.98 }}
-                  onClick={() => (isNew ? nav.push('viewListing', { params: { id: l.id } }) : occ ? toast(`${l.title} is occupied · rent on track`) : nav.push('reviewApplicant', { params: { id: 'juan' } }))}
+                  onClick={() => open(l)}
+                  onKeyDown={(e) => e.key === 'Enter' && e.target === e.currentTarget && open(l)}
                 >
                   <div className="llist__img">
                     <img src={l.id === 'cozy-loft' ? '/figma/listing-hero.webp' : l.image} alt="" loading="lazy" />
                     <span className="verified-glass">
-                      {isNew ? (
+                      {kind === 'new' ? (
                         <span><IconLabel text="✨ Just published" /></span>
-                      ) : occ ? (
+                      ) : kind === 'occupied' ? (
                         <span><IconLabel text="🔑 Tenant since Mar" /></span>
                       ) : (
                         <>
-                          <img src={juan.avatar} width={20} height={20} alt="" />
-                          <span className="llist__applicants">{`+${applicants.length - 1} applicants`}</span>
+                          <img src={(apps.find((a) => a.status === 'Approved') ?? apps.find(isWaiting) ?? apps[0]).avatar} width={20} height={20} alt="" />
+                          <span className="llist__applicants">{kind === 'pending' ? 'Approved' : apps.length > 1 ? `+${apps.length - 1} applicants` : '1 applicant'}</span>
                         </>
                       )}
                     </span>
-                    <span className="glass-btn llcard__more">•••</span>
+                    <MoreButton listing={l} onView={view} />
                   </div>
                   <div className="llist__body">
                     <div className="llist__top">
-                      <p className="llist__title">{l.id === 'cozy-loft' ? 'Cozy Loft in Uptown Center' : l.title}</p>
+                      <p className="llist__title">{l.title}</p>
                       <span className={`llist__status llist__status--${status.cls}`}>{status.label}</span>
                     </div>
                     <p className="t-h4">{peso(l.price)} / month</p>
                     <div className="llist__row">
                       <span>{l.inclusion}</span>
-                      <span className="lcard__rating">
-                        {ratingShort(l.rating)}
-                        <img src="/figma/icon-star-12.svg" width={12} height={12} alt="" />
-                      </span>
+                      <CardRating listing={l} />
                     </div>
                   </div>
                 </motion.div>
@@ -797,10 +860,12 @@ export function LandlordMessages() {
   const [tab, setTab] = useState<LMsgTab>('All');
   const [read, setRead] = useState<string[]>([]);
   const [query, setQuery] = useState<string | null>(null);
-  const scoreOf = (name: string) => applicants.find((a) => a.name === name)?.score;
+  /** Scores show only for people who have applied to her. */
+  const queue = applicantQueue(state);
+  const applicantNamed = (name: string) => queue.find((a) => a.name === name);
   const list = landlordThreads
-    .map((t) => (t.name === 'Juan Dela Cruz' ? { ...t, ...conversationPreview(state.conversation, 'shiela') } : t))
-    .filter((t) => (tab === 'Unread' ? t.unread && !read.includes(t.name) : tab === 'Applications' ? t.property === 'Cozy Loft in Uptown Center' : true))
+    .map((t) => (t.name === 'Juan Dela Cruz' ? { ...t, property: listingById(shielaApplication(state)?.listingId ?? 'cozy-loft').title, ...conversationPreview(state.conversation, 'shiela') } : t))
+    .filter((t) => (tab === 'Unread' ? t.unread && !read.includes(t.name) : tab === 'Applications' ? !!applicantNamed(t.name) : true))
     .filter((t) => !query || t.name.toLowerCase().includes(query.toLowerCase()));
 
   return (
@@ -826,7 +891,7 @@ export function LandlordMessages() {
           <AnimatePresence mode="popLayout" initial={false}>
             {list.map((t, i) => {
               const unread = t.unread && !read.includes(t.name);
-              const score = scoreOf(t.name);
+              const score = applicantNamed(t.name)?.score;
               return (
                 <motion.button
                   layout
@@ -872,12 +937,6 @@ export function LandlordMessages() {
 /* Landlord — Review applicant                                         */
 /* ------------------------------------------------------------------ */
 
-/** Juan's row follows the tenant side: his derived score, or Building history if he skipped linking rent. */
-function liveApplicants(history: 'linked' | 'skipped'): Applicant[] {
-  const r = computeScore(history === 'skipped' ? [] : juanLedger);
-  return applicants.map((a) => (a.id !== 'juan' ? a : r.kind === 'scored' ? { ...a, score: r.score, building: false } : { ...a, score: 0, building: true }));
-}
-
 /** "88 · Strong" or "Building history": a label, never a bare number. */
 export function ScoreChip({ a }: { a: Applicant }) {
   if (a.building) return <span className="score-chip score-chip--building">Building history</span>;
@@ -889,16 +948,18 @@ export function ReviewApplicant() {
   const nav = useNav<ScreenId>();
   const { id = 'juan' } = useParams<{ id: string }>();
   const { state, decide } = useStore();
-  const a = liveApplicants(state.tenant.history).find((x) => x.id === id) ?? applicants[0];
+  const queue = applicantQueue(state);
+  const a = queue.find((x) => x.id === id) ?? queue.find(isWaiting) ?? queue[0];
+  const l = listingById(a.listingId);
   const isJuan = a.id === 'juan';
   const first = a.name.split(' ')[0];
-  const app = state.application;
+  const app = shielaApplication(state) ?? state.application;
   const result = computeScore(isJuan && state.tenant.history === 'skipped' ? [] : applicantLedgers[a.id] ?? []);
   const lates = result.kind === 'scored' ? result.lates : [];
   const fading = lates.length === 0 ? '' : lates.length === 1 ? ` One late payment (${lates[0].month}) is fading.` : ` ${lates.length} late payments are fading.`;
-  const status = state.landlord.decisions[a.id] ?? a.status;
-  const income = isJuan ? Number(app.work.income.replace(/\D/g, '')) || juan.income : a.building ? 42000 : 38000 + a.score * 120;
-  const rent = listings.cozyLoft.price;
+  const status = a.status;
+  const income = isJuan ? Number(app.work.income.replace(/\D/g, '')) || juan.income : a.income ? a.income : a.building ? 42000 : 38000 + a.score * 120;
+  const rent = l.price;
   const ratio = income / rent;
   const [confirm, setConfirm] = useState<null | 'Approved' | 'Declined'>(null);
   const [profile, setProfile] = useState(false);
@@ -930,28 +991,28 @@ export function ReviewApplicant() {
           </motion.button>
           <div className="rvf-head__text">
             <p className="t-h3">Review applicant</p>
-            <p className="t-b3 c-grey">Cozy Loft in Uptown Center</p>
+            <p className="t-b3 c-grey">{l.title}</p>
           </div>
         </div>
 
         <div className="applying rvf-listing">
           <div className="applying__img">
-            <img src="/figma/listing-hero.webp" alt="" />
+            <img src={l.image} alt="" />
           </div>
           <div className="applying__info">
             <p className="applying__kicker">Applying for:</p>
             <div className="applying__stack">
-              <p className="t-b1-semibold c-primary applying__title">Cozy Loft in Uptown Center</p>
+              <p className="t-b1-semibold c-primary applying__title">{l.title}</p>
               <p className="applying__row">
                 <span className="t-b2-medium">{peso(rent)}/month</span>
                 <img src="/figma/dot-grey-4.svg" width={4} height={4} alt="" />
-                <span className="t-b2 c-grey">Up to 6 occupants</span>
+                <span className="t-b2 c-grey">Up to {l.maxOccupants ?? 4} occupants</span>
               </p>
             </div>
             <p className="applying__row applying__row--small">
-              Utilities incl.
+              {l.id === 'cozy-loft' || (/water/i.test(l.inclusion) && /electric/i.test(l.inclusion)) ? 'Utilities incl.' : l.inclusion}
               <img src="/figma/dot-grey-4.svg" width={4} height={4} alt="" />
-              Place 4.86 · Host 4.95
+              Place {ratingLabel(l)} · Host {l.landlord.rating.toFixed(2)}
             </p>
           </div>
         </div>
@@ -1028,7 +1089,7 @@ export function ReviewApplicant() {
 
           <div className="rvf-message">
             <p>Message from {first}</p>
-            <div className="rvf-message__box">{isJuan ? app.message : 'Hello! I’m interested in the loft and can move in next month.'}</div>
+            <div className="rvf-message__box">{isJuan ? app.message : 'Hello! I’m interested in your place and can move in next month.'}</div>
           </div>
 
           <p className="rvf-note">You decide. The score is one input, next to income, documents and your conversation with {first}.</p>
@@ -1117,15 +1178,17 @@ export function LandlordApproved() {
   const nav = useNav<ScreenId>();
   const { id = 'juan' } = useParams<{ id: string }>();
   const { state } = useStore();
-  const a = applicants.find((x) => x.id === id) ?? applicants[0];
-  const approved = (state.landlord.decisions[a.id] ?? 'Approved') !== 'Declined';
+  const queue = applicantQueue(state);
+  const a = queue.find((x) => x.id === id) ?? queue.find((x) => x.status === 'Approved') ?? queue[0];
+  const l = listingById(a.listingId);
+  const approved = a.status !== 'Declined';
   useEffect(() => {
     const t = setTimeout(() => toast(`${a.name.split(' ')[0]} has been notified`), 900);
     return () => clearTimeout(t);
   }, [a.name]);
 
   return (
-    <Screen tone="light" indicator="dark" backdrop={<div className="sent__hero approved__hero"><img src="/figma/listing-hero.webp" alt="" /></div>}>
+    <Screen tone="light" indicator="dark" backdrop={<div className="sent__hero approved__hero"><img src={l.image} alt="" /></div>}>
       <motion.button type="button" className="glass-round approved__back" whileTap={{ scale: 0.9 }} onClick={nav.back} aria-label="Back">
         <img src="/figma/glass-arrow-left-24.svg" width={24} height={24} alt="" />
       </motion.button>
@@ -1143,20 +1206,20 @@ export function LandlordApproved() {
         </motion.div>
         <motion.div className="applying" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.45, duration: 0.5, ease: spring }}>
           <div className="applying__img">
-            <img src="/figma/listing-hero.webp" alt="" />
+            <img src={l.image} alt="" />
           </div>
           <div className="applying__info">
             <p className="applying__kicker">Applying for:</p>
-            <p className="t-b1-semibold c-primary applying__title">Cozy Loft in Uptown Center</p>
+            <p className="t-b1-semibold c-primary applying__title">{l.title}</p>
             <p className="applying__row">
-              <span className="t-b2-medium">₱18,500/month</span>
+              <span className="t-b2-medium">{peso(l.price)}/month</span>
               <img src="/figma/dot-grey-4.svg" width={4} height={4} alt="" />
-              <span className="t-b2 c-grey">6 occupants</span>
+              <span className="t-b2 c-grey">{l.maxOccupants ?? 4} occupants</span>
             </p>
             <p className="applying__row applying__row--small">
-              Water &amp; electricity included
+              {l.id === 'cozy-loft' ? 'Water & electricity included' : l.inclusion}
               <img src="/figma/dot-grey-4.svg" width={4} height={4} alt="" />
-              4.86
+              {ratingLabel(l)}
             </p>
           </div>
         </motion.div>

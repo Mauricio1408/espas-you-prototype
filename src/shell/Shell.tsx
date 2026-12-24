@@ -1,10 +1,12 @@
 import { AnimatePresence, motion } from 'motion/react';
+import { ArrowLeft, ChevronDown, ExternalLink, RotateCcw } from 'react-feather';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { listingById } from '../data/mock';
 import { Navigator, type Entry, type NavApi } from '../nav/Navigator';
 import { pathTo, registry, screenIds, type Journey, type ScreenId } from '../screens/registry';
-import { useStore, useTenantScore } from '../state/store';
+import { useStore, useTenantScore, withSample } from '../state/store';
 import { scoreLabel } from '../data/score';
+import { DUR } from '../lib/motion';
 import { Device } from './Device';
 
 const FIGMA_FILE = 'https://www.figma.com/design/lPeEnqhDEuaoXA6W6Ot3Uq/Espas.you-V2';
@@ -14,6 +16,16 @@ const journeyStart: Record<Journey, ScreenId[]> = {
   tenant: ['splash'],
   landlord: pathTo('roleSelectionLandlord' as ScreenId),
 };
+
+/** Sections in the order a person meets them; the numbers follow the Figma file. */
+const FLOW = ['01', '02', '03', '04', '06', '07', '05', '08'];
+const sectionName = (s: string) => s.replace(/^\d+ /, '').replace(/ \(.*\)$/, '');
+
+const MOTION = [
+  ['Forward step', 'Push left', DUR.push],
+  ['Tab switch', 'Smart animate', DUR.smart],
+  ['Overlay, success', 'Dissolve', DUR.dissolve],
+] as const;
 
 function useIsMobile() {
   const q = '(max-width: 699px)';
@@ -39,6 +51,9 @@ export function Shell() {
 
   const current = stack[stack.length - 1]?.screen ?? 'splash';
   const meta = registry[current];
+  // The list opens at the section on screen; a tap can open another or fold it.
+  const [picked, setPicked] = useState<{ at: string; open: string | null } | null>(null);
+  const openSection = picked?.at === meta.section ? picked.open : meta.section;
 
   const sections = useMemo(() => {
     const out = new Map<string, ScreenId[]>();
@@ -47,7 +62,7 @@ export function Shell() {
       if (m.journey !== 'shared' && m.journey !== journey) continue;
       out.set(m.section, [...(out.get(m.section) ?? []), id]);
     }
-    return [...out.entries()];
+    return [...out.entries()].sort((a, b) => FLOW.indexOf(a[0].slice(0, 2)) - FLOW.indexOf(b[0].slice(0, 2)));
   }, [journey]);
 
   const startJourney = (j: Journey) => {
@@ -59,6 +74,8 @@ export function Shell() {
   const jump = (id: ScreenId) => {
     const j = registry[id].journey;
     if (j !== 'shared' && j !== journey) setJourney(j);
+    // These screens only exist once Juan has applied (or been approved).
+    if (['apply5', 'applicationStatus', 'rateStay', 'reviewApplicant', 'landlordApproved'].includes(id)) update((s) => withSample(s, ['rateStay', 'applicationStatus', 'landlordApproved'].includes(id)));
     nav.current?.reset(pathTo(id), { transition: 'dissolve' });
     setDrawer(false);
   };
@@ -79,139 +96,157 @@ export function Shell() {
   );
 
   const appStatus = {
-    none: 'Not yet applied',
-    submitted: 'Submitted · awaiting landlord',
-    approved: 'Approved by landlord',
-    declined: 'Declined by landlord',
+    none: 'Not applied',
+    submitted: 'Under review',
+    approved: 'Approved',
+    declined: 'Declined',
   }[state.application.status];
+
+  const linked = state.tenant.history === 'linked';
 
   const panel = (
     <aside className="panel">
       <header className="panel__head">
-        <img src="/figma/logo-red.svg" width={40} height={40} alt="" />
-        <div>
-          <img src="/figma/wordmark-red.svg" width={110} height={20} alt="Espas.you" />
-          <p className="panel__kicker">Interactive prototype · case study</p>
+        <div className="panel__brand">
+          <img src="/figma/logo-red.svg" width={36} height={36} alt="" />
+          <div>
+            <img src="/figma/wordmark-red.svg" width={104} height={19} alt="Espas.you" />
+            <p className="panel__kicker">Interactive prototype</p>
+          </div>
+        </div>
+        <div className="segmented" role="tablist" aria-label="Journey">
+          {(['tenant', 'landlord'] as Journey[]).map((j) => (
+            <button key={j} role="tab" aria-selected={journey === j} className={journey === j ? 'is-active' : ''} onClick={() => startJourney(j)}>
+              {journey === j && <motion.span layoutId="seg" className="segmented__thumb" transition={{ type: 'spring', stiffness: 500, damping: 38 }} />}
+              <span>{j === 'tenant' ? 'Tenant journey' : 'Landlord journey'}</span>
+            </button>
+          ))}
         </div>
       </header>
 
-      <p className="panel__lede">
-        A trust-first rental app for the Philippines. Tenants build a <span className="fg-inline-bold">Reliability Score</span>; landlords review verified
-        applicants. Coded from the Figma hi-fi, using the prototype’s own motion spec.
-      </p>
-
-      <p className="panel__hint panel__hint--demo">Demo control: in the real app the role is chosen once at sign-up. This switch lets you play both sides.</p>
-      <div className="segmented" role="tablist" aria-label="Journey">
-        {(['tenant', 'landlord'] as Journey[]).map((j) => (
-          <button key={j} role="tab" aria-selected={journey === j} className={journey === j ? 'is-active' : ''} onClick={() => startJourney(j)}>
-            {journey === j && <motion.span layoutId="seg" className="segmented__thumb" transition={{ type: 'spring', stiffness: 500, damping: 38 }} />}
-            <span>{j === 'tenant' ? 'Tenant journey' : 'Landlord journey'}</span>
-          </button>
-        ))}
-      </div>
-
-      <section className="panel__card">
-        <p className="panel__label">Now viewing</p>
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.div key={current} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.18 }}>
-            <h2 className="panel__title">{meta.title}</h2>
-            <p className="panel__meta">
-              HF · {meta.section} ·{' '}
-              <a href={`${FIGMA_FILE}?node-id=${meta.figma.replace(':', '-')}`} target="_blank" rel="noreferrer">
-                Figma {meta.figma}
+      <div className="panel__body">
+        <section className="panel__section">
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div key={current} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.18 }}>
+              <p className="panel__label">{sectionName(meta.section)}</p>
+              <h2 className="panel__title">{meta.title}</h2>
+              {meta.note && <p className="panel__note">{meta.note}</p>}
+              <a className="panel__link" href={`${FIGMA_FILE}?node-id=${meta.figma.replace(':', '-')}`} target="_blank" rel="noreferrer">
+                Open this screen in Figma
+                <ExternalLink size={14} aria-hidden />
               </a>
-            </p>
-            {meta.note && <p className="panel__note">{meta.note}</p>}
-          </motion.div>
-        </AnimatePresence>
-        <div className="panel__actions">
-          <button className="ghost-btn" onClick={() => nav.current?.back()} disabled={stack.length < 2}>
-            ← Back
-          </button>
-          <button className="ghost-btn" onClick={() => startJourney(journey)}>
-            ↺ Restart journey
-          </button>
-        </div>
-      </section>
+            </motion.div>
+          </AnimatePresence>
+          <div className="panel__actions">
+            <button className="ghost-btn" onClick={() => nav.current?.back()} disabled={stack.length < 2}>
+              <ArrowLeft size={16} aria-hidden />
+              Back
+            </button>
+            <button className="ghost-btn" onClick={() => startJourney(journey)}>
+              <RotateCcw size={15} aria-hidden />
+              Restart
+            </button>
+          </div>
+        </section>
 
-      <section className="panel__card">
-        <p className="panel__label">Live shared state</p>
-        <dl className="state-list">
-          <div>
-            <dt>Application</dt>
-            <dd className={`state-pill state-pill--${state.application.status}`}>{appStatus}</dd>
-          </div>
-          <div>
-            <dt>Listing</dt>
-            <dd>{listingById(state.application.listingId).title}</dd>
-          </div>
-          <div>
-            <dt>Saved homes</dt>
-            <dd>{state.favorites.length}</dd>
-          </div>
-          <div>
-            <dt>Juan’s score</dt>
-            <dd>{scoreLabel(tenantScore)}</dd>
-          </div>
-        </dl>
-        <p className="panel__hint">Apply as Juan, then switch to the landlord journey to approve him. The decision flows back.</p>
-        <button
-          className="ghost-btn ghost-btn--quiet"
-          onClick={() => update((s) => ({ ...s, tenant: { ...s.tenant, history: s.tenant.history === 'linked' ? 'skipped' : 'linked' } }))}
-        >
-          {state.tenant.history === 'linked' ? 'Show Juan as Building history' : 'Show Juan with his score'}
-        </button>
-        <button
-          className="ghost-btn ghost-btn--quiet"
-          onClick={() => {
-            reset();
-            startJourney(journey);
-          }}
-        >
-          Reset demo data
-        </button>
-      </section>
+        <section className="panel__section">
+          <h3 className="panel__heading">Demo data</h3>
+          <p className="panel__hint">Both journeys share this. Apply as Juan, then switch sides to approve him as Shiela.</p>
+          <dl className="state-list">
+            <div>
+              <dt>Application</dt>
+              <dd className={`state-pill state-pill--${state.application.status}`}>{appStatus}</dd>
+            </div>
+            <div>
+              <dt>Home</dt>
+              <dd>{listingById(state.application.listingId).title}</dd>
+            </div>
+            <div>
+              <dt>Juan’s score</dt>
+              <dd>{scoreLabel(tenantScore)}</dd>
+            </div>
+            <div>
+              <dt>Shiela’s ID</dt>
+              <dd>{state.landlord.verification === 'verified' ? 'Verified' : 'Skipped, can’t publish'}</dd>
+            </div>
+            <div>
+              <dt>Saved homes</dt>
+              <dd>{state.favorites.length}</dd>
+            </div>
+          </dl>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={linked}
+            className="panel-switch"
+            onClick={() => update((s) => ({ ...s, tenant: { ...s.tenant, history: linked ? 'skipped' : 'linked' } }))}
+          >
+            <span>
+              Juan has rent history
+              <small>Off shows him as Building history</small>
+            </span>
+            <i aria-hidden />
+          </button>
+          <button
+            className="ghost-btn"
+            onClick={() => {
+              reset();
+              startJourney(journey);
+            }}
+          >
+            Reset demo data
+          </button>
+        </section>
 
-      <section className="panel__card panel__card--index">
-        <p className="panel__label">Screens</p>
-        {sections.map(([section, ids]) => (
-          <div key={section} className="index-group">
-            <p className="index-group__title">{section}</p>
-            {ids.map((id) => (
-              <button key={id} className={`index-item ${id === current ? 'is-current' : ''}`} onClick={() => jump(id)}>
-                {id === current && <motion.span layoutId="index-dot" className="index-item__dot" />}
-                {registry[id].title}
-              </button>
+        <section className="panel__section">
+          <h3 className="panel__heading">Screens</h3>
+          <div className="index">
+            {sections.map(([section, ids]) => {
+              const open = section === openSection;
+              return (
+                <div key={section} className={`index-group ${open ? 'is-open' : ''}`}>
+                  <button type="button" className="index-group__head" aria-expanded={open} onClick={() => setPicked({ at: meta.section, open: open ? null : section })}>
+                    <span>{sectionName(section)}</span>
+                    <small>{ids.length}</small>
+                    <ChevronDown size={16} aria-hidden />
+                  </button>
+                  <div className="index-group__list" hidden={!open}>
+                    {ids.map((id) => (
+                      <button key={id} className={`index-item ${id === current ? 'is-current' : ''}`} aria-current={id === current ? 'true' : undefined} onClick={() => jump(id)}>
+                        {registry[id].title}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        <section className="panel__section">
+          <h3 className="panel__heading">Motion</h3>
+          <dl className="state-list">
+            {MOTION.map(([when, how, d]) => (
+              <div key={when}>
+                <dt>{when}</dt>
+                <dd>
+                  {how} · {d * 1000} ms
+                </dd>
+              </div>
             ))}
-          </div>
-        ))}
-      </section>
-
-      <section className="panel__card">
-        <p className="panel__label">Motion spec</p>
-        <ul className="spec">
-          <li>
-            <b>Push left</b> 350ms ease-out <span>forward step</span>
-          </li>
-          <li>
-            <b>Smart animate</b> 300ms ease-in-out <span>tab switch</span>
-          </li>
-          <li>
-            <b>Dissolve</b> 250ms ease-out <span>overlay / success</span>
-          </li>
-          <li>
-            <b>Back</b> reverses the opening transition
-          </li>
-        </ul>
-        <p className="panel__hint">Click anywhere inert on the phone to flash its hotspots.</p>
-      </section>
+          </dl>
+          <p className="panel__hint">Back plays the opening move in reverse. Click an empty spot on the phone to flash its hotspots.</p>
+        </section>
+      </div>
 
       <footer className="panel__foot">
         <a href={FIGMA_FILE} target="_blank" rel="noreferrer">
           Figma file
+          <ExternalLink size={14} aria-hidden />
         </a>
         <a href={REPO} target="_blank" rel="noreferrer">
-          Source on GitHub
+          Source code
+          <ExternalLink size={14} aria-hidden />
         </a>
       </footer>
     </aside>

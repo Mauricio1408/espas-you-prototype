@@ -7,7 +7,7 @@ import { BackButton, Button, CommentField, TextAction } from '../../components/C
 import { toast } from '../../components/Feed';
 import { costsFor, listingById, peso, ratingsFor, type Listing } from '../../data/mock';
 import { juanLedger, MIN_PAYMENTS, scoreHistory, type ScoreResult } from '../../data/score';
-import { useNav } from '../../nav/Navigator';
+import { useNav, useParams } from '../../nav/Navigator';
 import { useStore, useTenantScore } from '../../state/store';
 import { Header } from '../inbox/Inbox';
 import '../inbox/inbox.css';
@@ -124,7 +124,7 @@ export function DualRating({ listing }: { listing: Listing }) {
     <div className="dual">
       <div className="dual__cols">
         {cols.map((c) => (
-          <button key={c.key} type="button" className={`dual__col ${open === c.key ? 'is-open' : ''}`} onClick={() => setOpen(open === c.key ? null : c.key)} aria-expanded={open === c.key}>
+          <button key={c.key} type="button" className={`dual__col ${open === c.key ? 'is-open' : ''}`} disabled={!c.reviews} onClick={() => setOpen(open === c.key ? null : c.key)} aria-expanded={open === c.key}>
             <span className="dual__who">
               {c.icon}
               <span className="dual__label">{c.label}</span>
@@ -136,16 +136,18 @@ export function DualRating({ listing }: { listing: Listing }) {
               )}
             </span>
             <span className="dual__score">
-              {c.score.toFixed(2)}
-              <span aria-hidden>★</span>
+              {c.reviews ? c.score.toFixed(2) : 'New'}
+              {c.reviews > 0 && <span aria-hidden>★</span>}
             </span>
             <span className="dual__hint">
-              {c.reviews} Reviews
-              <span className="dual__faces" aria-hidden>
-                {REVIEWERS.map((src) => (
-                  <img key={src} src={src} width={16} height={16} alt="" />
-                ))}
-              </span>
+              {c.reviews ? `${c.reviews} Reviews` : 'No reviews yet'}
+              {c.reviews > 0 && (
+                <span className="dual__faces" aria-hidden>
+                  {REVIEWERS.map((src) => (
+                    <img key={src} src={src} width={16} height={16} alt="" />
+                  ))}
+                </span>
+              )}
             </span>
           </button>
         ))}
@@ -327,7 +329,8 @@ function Stars({ value, onChange, label, locked }: { value: number; onChange: (n
 export function RateStay() {
   const nav = useNav<ScreenId>();
   const { state, update } = useStore();
-  const l = listingById(state.application.listingId);
+  const { id } = useParams<{ id: string }>();
+  const l = listingById(id ?? state.application.listingId);
   const host = l.landlord.name.split(' ')[0];
   const { property, host: hostR, submitted, comment = '' } = state.review;
   const set = (group: 'property' | 'host', k: string, v: number) => update((s) => ({ ...s, review: { ...s.review, [group]: { ...s.review[group], [k]: v } } }));

@@ -1,12 +1,20 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useState } from 'react';
-import { costsFor, peso, type Listing } from '../data/mock';
+import { costsFor, isOccupied, peso, ratingLabel, type Landlord, type Listing } from '../data/mock';
 import { useNav } from '../nav/Navigator';
-import { useStore } from '../state/store';
+import { isVerified, sentApplications, useStore } from '../state/store';
 
 const spring = [0.32, 0.72, 0, 1] as const;
 
-export const ratingShort = (r: number) => (Math.floor(r * 10) / 10).toFixed(1);
+/** Rating with its star, or "New" with none. */
+export function CardRating({ listing }: { listing: Listing }) {
+  return (
+    <p className="lcard__rating">
+      {ratingLabel(listing, 1)}
+      {listing.reviews > 0 && <img src="/figma/icon-star-12.svg" width={12} height={12} alt="" />}
+    </p>
+  );
+}
 
 /* ------------------------------------------------------------------ */
 /* Icon / Glass — Heart (toggles a favourite, with a pop + burst)      */
@@ -74,34 +82,32 @@ export function ListingCard({ listing, index = 0 }: { listing: Listing; index?: 
         <img src={listing.image} alt="" loading="lazy" />
       </div>
       <div className="lcard__info">
-        {listing.status && <p className="lcard__status">{listing.status}</p>}
+        {listing.status && <p className={`lcard__status ${isOccupied(listing) ? 'is-taken' : ''}`}>{listing.status}</p>}
         <div className="lcard__stack">
           <p className="t-b2-medium lcard__title">{listing.title}</p>
           <div className="lcard__stack">
             <p className="t-h4">{peso(costsFor(listing).monthly)} / month</p>
             <div className="lcard__row">
               <p className="lcard__meta">{listing.inclusion}</p>
-              <p className="lcard__rating">
-                {ratingShort(listing.rating)}
-                <img src="/figma/icon-star-12.svg" width={12} height={12} alt="" />
-              </p>
+              <CardRating listing={listing} />
             </div>
           </div>
         </div>
       </div>
       <div className="lcard__overlay">
-        <VerifiedGlass avatar={listing.landlord.avatar} />
+        <VerifiedGlass landlord={listing.landlord} />
         <GlassHeart id={listing.id} />
       </div>
     </motion.div>
   );
 }
 
-export function VerifiedGlass({ avatar }: { avatar: string }) {
+export function VerifiedGlass({ landlord }: { landlord: Landlord }) {
+  const { state } = useStore();
   return (
     <span className="verified-glass">
-      <img src={avatar} width={20} height={20} alt="" />
-      <span>Verified</span>
+      <img src={landlord.avatar} width={20} height={20} alt="" />
+      <span>{isVerified(state, landlord) ? 'Verified' : 'Host'}</span>
     </span>
   );
 }
@@ -128,7 +134,7 @@ export function TenantBottomNav({ active }: { active: Tab }) {
   const badge = {
     favorites: state.favorites.length,
     messages: 2,
-    account: state.application.status === 'approved' ? 1 : 0,
+    account: sentApplications(state).filter((a) => a.status === 'approved').length,
   };
   const Item = ({ tab, label, icon }: { tab: Tab; label: string; icon: React.ReactNode }) => (
     <motion.button type="button" className={`bnav__item ${active === tab ? 'is-active' : ''}`} onClick={() => go(tab)} whileTap={{ scale: 0.9 }} aria-current={active === tab ? 'page' : undefined}>

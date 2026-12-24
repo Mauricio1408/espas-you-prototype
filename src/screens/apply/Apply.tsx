@@ -5,9 +5,9 @@ import { Button, PhoneField, ProgressBar, TextAction, TitleBlock } from '../../c
 import { toast } from '../../components/Feed';
 import { SuccessBadge } from '../../components/Success';
 import { DateField, Dropdown } from '../../components/Inputs';
-import { listingById, peso } from '../../data/mock';
+import { listingById, peso, ratingLabel } from '../../data/mock';
 import { useNav, useParams } from '../../nav/Navigator';
-import { useStore } from '../../state/store';
+import { isVerified, submitApplicationIn, useStore } from '../../state/store';
 import type { ScreenId } from '../registry';
 import './apply.css';
 
@@ -39,19 +39,23 @@ function ApplyingFor() {
         <p className="applying__row applying__row--small">
           <span className="applying__ll">
             <img src={isHero ? '/figma/landlord-shiela.webp' : l.landlord.avatar} alt="" />
-            <span className="applying__ll-check">
-              <img src="/figma/icon-check-white-12.svg" alt="" />
-            </span>
+            {isVerified(state, l.landlord) && (
+              <span className="applying__ll-check">
+                <img src="/figma/icon-check-white-12.svg" alt="" />
+              </span>
+            )}
           </span>
           {l.landlord.name}
           <img src="/figma/dot-575757-4.svg" width={4} height={4} alt="" />
           <span className="applying__rating">
-            {l.rating.toFixed(2)}
-            <span className="applying__stars">
-              {Array.from({ length: 5 }, (_, i) => (
-                <img key={i} src="/figma/icon-star-yellow-12.svg" width={12} height={12} alt="" />
-              ))}
-            </span>
+            {ratingLabel(l)}
+            {l.reviews > 0 && (
+              <span className="applying__stars">
+                {Array.from({ length: 5 }, (_, i) => (
+                  <img key={i} src="/figma/icon-star-yellow-12.svg" width={12} height={12} alt="" />
+                ))}
+              </span>
+            )}
           </span>
         </p>
       </div>
@@ -405,16 +409,12 @@ export function Apply4() {
   const [message, setMessage] = useState(app.message);
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
+  const host = listingById(app.listingId).landlord.name.split(' ')[0];
 
   const submit = () => {
     setBusy(true);
     setTimeout(() => {
-      update((s) => ({
-        ...s,
-        application: { ...s.application, moveIn: moveIn ?? s.application.moveIn, message, status: 'submitted', submittedAt: 'Today, 9:41 AM' },
-        landlord: { ...s.landlord, decisions: { ...s.landlord.decisions, juan: 'Under review' } },
-        conversation: [{ from: 'juan' as const, text: message }, ...s.conversation.slice(1)],
-      }));
+      update((s) => submitApplicationIn(s, { moveIn: moveIn ?? s.application.moveIn, message }));
       nav.push('apply5', { transition: 'smart' });
     }, 900);
   };
@@ -422,7 +422,7 @@ export function Apply4() {
   return (
     <ApplyFrame step={4}>
       <motion.div {...rise()}>
-        <TitleBlock subtitle="4 / 4" title="Review & submit" description="Review what you’ll share with Shiela." />
+        <TitleBlock subtitle="4 / 4" title="Review & submit" description={`Review what you’ll share with ${host}.`} />
       </motion.div>
       <motion.div className="apply__fields apply__fields--review" {...rise(0.06)}>
         <ReviewCard

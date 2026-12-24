@@ -8,9 +8,9 @@ import { toast } from '../../components/Feed';
 import { SuccessBadge } from '../../components/Success';
 import { emojiFor } from '../../data/emoji';
 import { CountUp, DateField, Dropdown } from '../../components/Inputs';
-import { peso, photos } from '../../data/mock';
+import { landlords, peso, photos } from '../../data/mock';
 import { useNav, useParams } from '../../nav/Navigator';
-import { useStore, type ListingDraft } from '../../state/store';
+import { availability, isVerified, useStore, type ListingDraft } from '../../state/store';
 import { rise } from '../onboarding/Onboarding';
 import type { ScreenId } from '../registry';
 import { LandlordFrame, LField } from './Landlord';
@@ -27,7 +27,7 @@ const SAMPLE_PHOTOS = [photos.studioWhite, photos.studioMinimal, photos.aptClass
 
 function useDraft() {
   const { state, update } = useStore();
-  const set = <K extends keyof ListingDraft>(k: K, v: ListingDraft[K]) => update((s) => ({ ...s, draft: { ...s.draft, [k]: v } }));
+  const set = <K extends keyof ListingDraft>(k: K, v: ListingDraft[K]) => update((s) => ({ ...s, draft: { ...s.draft, confirmed: false, [k]: v } }));
   return { d: state.draft, set };
 }
 
@@ -287,7 +287,9 @@ function ReviewBlock({ title, rows, edit }: { title: string; rows: [string, stri
 export function AddListing5() {
   const nav = useNav<ScreenId>();
   const { d, set } = useDraft();
-  const [consent, setConsent] = useState(false);
+  const { state, update } = useStore();
+  const verified = isVerified(state, landlords.shiela);
+  const consent = d.confirmed;
   const [busy, setBusy] = useState(false);
   const rent = Number(d.rent.replace(/\D/g, ''));
   return (
@@ -296,19 +298,27 @@ export function AddListing5() {
       ctaSpace={170}
       cta={
         <div className="al-cta">
+          {!verified && !d.published ? (
+            <Button onClick={() => nav.push('landlordVerify', { params: { toPublish: true } })}>Verify ID to publish</Button>
+          ) : (
           <Button
             disabled={!consent || busy}
             onClick={() => {
+              if (d.published) {
+                toast('Listing updated');
+                return nav.back();
+              }
               setBusy(true);
               setTimeout(() => {
-                set('published', true);
+                update((s) => ({ ...s, draft: { ...s.draft, published: true } }));
                 nav.push('addListingPublished', { transition: 'smart' });
               }, 900);
             }}
           >
-            {busy ? <span className="spinner" /> : 'Publish listing'}
+            {busy ? <span className="spinner" /> : d.published ? 'Update listing' : 'Publish listing'}
           </Button>
-          <Button
+          )}
+          {!d.published && <Button
             variant="secondary"
             className="btn--outline-light"
             onClick={() => {
@@ -317,19 +327,19 @@ export function AddListing5() {
             }}
           >
             Save as draft
-          </Button>
+          </Button>}
         </div>
       }
     >
       <motion.div {...rise()}>
-        <TitleBlock subtitle="5 / 5" title="Review & publish" description="This is how renters will see your listing." />
+        <TitleBlock subtitle="5 / 5" title="Review & publish" description={verified ? 'This is how renters will see your listing.' : 'Everything is saved. Verify your ID to publish it.'} />
       </motion.div>
       <motion.div className="ll-fields" {...rise(0.06)}>
         <div className="al-preview">
           <img src={d.photos[0] ?? photos.studioWhite} alt="" />
           <div className="al-preview__info">
             <span className="al-preview__status">
-              <i /> Ready to Move In
+              <i /> {availability(d)}
             </span>
             <p className="t-b2-medium">{d.title}</p>
             <p className="t-b1-semibold">{peso(rent)} / month</p>
@@ -366,7 +376,7 @@ export function AddListing5() {
         />
         <label className="consent tappable">
           <motion.span className={`consent__box ${consent ? 'is-on' : ''}`} animate={{ scale: consent ? [1, 1.15, 1] : 1 }} transition={{ duration: 0.25 }}>
-            <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
+            <input type="checkbox" checked={consent} onChange={(e) => set('confirmed', e.target.checked)} />
             {consent && (
               <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden>
                 <motion.path d="M20 6 9 17l-5-5" fill="none" stroke="#fff" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.2 }} />
@@ -387,6 +397,7 @@ export function AddListing5() {
 export function AddListingPublished() {
   const nav = useNav<ScreenId>();
   const { d } = useDraft();
+  const { state } = useStore();
   const cover = d.photos[0] ?? photos.studioWhite;
   const rent = Number(d.rent.replace(/\D/g, '')) || 0;
   return (
@@ -408,7 +419,7 @@ export function AddListingPublished() {
           </div>
           <div className="applying__info">
             <p className="applying__kicker al-live">
-              <i /> Active · Verified landlord
+              <i /> {isVerified(state, landlords.shiela) ? 'Active · Verified landlord' : 'Active'}
             </p>
             <p className="t-b1-semibold c-primary applying__title">{d.title}</p>
             <p className="applying__row">
@@ -422,7 +433,7 @@ export function AddListingPublished() {
           </div>
         </motion.div>
         <motion.div className="sent__buttons" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.55, duration: 0.5, ease: spring }}>
-          <Button onClick={() => nav.push('viewListing', { params: { id: 'shiela-new' } })}>View listing</Button>
+          <Button onClick={() => nav.push('viewListing', { params: { id: 'shiela-new', owner: true } })}>View listing</Button>
           <Button variant="secondary" className="btn--outline-light" onClick={() => nav.reset(['landlordDashboard'], { transition: 'push' })}>
             Back to dashboard
           </Button>

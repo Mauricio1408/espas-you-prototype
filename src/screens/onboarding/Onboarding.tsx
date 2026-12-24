@@ -6,10 +6,10 @@ import { Icon3D, IconLabel } from '../../components/Icon3D';
 import { BackLink, Button, PrimaryWithSkip, ProgressBar, RadioCard, TitleBlock } from '../../components/Controls';
 import { DateField, Dropdown, RangeSlider, SystemAlert } from '../../components/Inputs';
 import { ScoreAura } from '../../components/ScoreAura';
-import { juan, landlords, listings, preferenceTags } from '../../data/mock';
+import { applicants, juan, landlords, listings, preferenceTags, type Landlord } from '../../data/mock';
 import { TrustStack, type TrustCard } from '../../components/TrustStack';
 import { useNav, useParams } from '../../nav/Navigator';
-import { useStore, useTenantScore, type Role } from '../../state/store';
+import { isVerified, useStore, useTenantScore, type Role } from '../../state/store';
 import type { ScoreResult } from '../../data/score';
 import type { ScreenId } from '../registry';
 import './onboarding.css';
@@ -328,54 +328,65 @@ const youCard = (r: ScoreResult): TrustCard => ({
   chip: { label: 'Verified Tenant', tone: 'red' },
   pill: r.kind === 'scored' ? { label: 'Score', value: String(r.score) } : { label: '', value: 'Building history' },
 });
-const hostCard = (title: string): TrustCard => ({ id: 'shiela', title, thumb: '/figma/landlord-shiela.webp', shape: 'person', chip: { label: 'Verified Landlord', tone: 'red' }, pill: { label: 'Host ★', value: landlords.shiela.rating.toFixed(2) } });
+/** Only ever a verified host: Anna stands in while Shiela's ID step is skipped. */
+const hostCard = (title: string, l: Landlord): TrustCard => ({ id: 'host', title, thumb: l === landlords.shiela ? '/figma/landlord-shiela.webp' : l.avatar, shape: 'person', chip: { label: 'Verified Landlord', tone: 'red' }, pill: { label: 'Host ★', value: l.rating.toFixed(2) } });
+/** Same people, scores and wording as Shiela's Recent applications. */
+const applicantCard = (id: string): TrustCard => {
+  const a = applicants.find((x) => x.id === id)!;
+  return { id, title: a.name, thumb: a.avatar, shape: 'person', chip: { label: 'Verified Tenant', tone: 'red' }, pill: a.building ? { label: '', value: 'Building history' } : { label: 'Score', value: String(a.score) } };
+};
 const placeCard = (title: string): TrustCard => ({ id: 'loft', title, thumb: listings.cozyLoft.image, shape: 'place', chip: { label: 'Ready to Move In', tone: 'green' }, pill: { label: 'Rent', value: `₱${(listings.cozyLoft.price / 1000).toFixed(1)}K` } });
 
-/** Tenant sees what the platform promises; the landlord sees their own profile and listing. */
+/** Tenant sees what the platform promises; the landlord sees the kind of applicants they will meet. */
 const STACK = {
   tenant: {
-    cards: (r: ScoreResult) => [youCard(r), placeCard('Places fit for you'), hostCard('Reliable Landlords')],
+    cards: (r: ScoreResult, host: Landlord) => [youCard(r), placeCard('Places fit for you'), hostCard('Reliable Landlords', host)],
     summary: 'You are a verified tenant. Next up: move-in ready places fit for you, from reliable, verified landlords.',
   },
   landlord: {
-    cards: (r: ScoreResult) => [hostCard(landlords.shiela.name), youCard(r), placeCard('Cozy Loft in Manila')],
-    summary: 'You are a verified landlord, matched with verified tenants for a move-in ready listing.',
+    cards: (r: ScoreResult) => [youCard(r), applicantCard('maryjoy'), applicantCard('ella')],
+    summary: 'Examples of applicants you will meet: verified tenants with a reliability score, and a first-time renter shown as Building history instead of a low number.',
   },
 };
 
 /** Figma "Final · Reliability Popup C" (3264:10709): the Trust Stack loops over a drifting gradient. */
-export function ReliabilityScore({ role, title, body, cta, next }: { role: 'tenant' | 'landlord'; title: string; body: string; cta: string; next: ScreenId }) {
+export function ReliabilityScore({ role, title, body, cta, onNext, onSkip }: { role: 'tenant' | 'landlord'; title: string; body: string; cta: string; onNext: () => void; onSkip?: () => void }) {
   const nav = useNav<ScreenId>();
+  const { state } = useStore();
   const score = useTenantScore();
   const { cards, summary } = STACK[role];
+  const host = isVerified(state, landlords.shiela) ? landlords.shiela : landlords.annaLee;
   return (
     <Screen tone="light" indicator={role === 'landlord' ? 'grey' : 'dark'} className={`score--${role}`} hideStatusBar backdrop={<ScoreAura />}>
       <div className="score__back">
         <BackLink onClick={nav.back} tone="light" />
       </div>
-      <TrustStack className="score__cards" cards={cards(score)} summary={summary} />
+      <TrustStack className="score__cards" cards={cards(score, host)} summary={summary} />
       <div className="score__stack">
         <motion.div className="score__copy" {...rise(0.35)}>
           <h1 className="score__title score__title--semibold">{title}</h1>
           <p className="t-h4-regular c-grey">{body}</p>
         </motion.div>
         <motion.div {...rise(0.45)} style={{ width: '100%' }}>
-          <Button onClick={() => nav.push(next)}>{cta}</Button>
+          {onSkip ? <PrimaryWithSkip label={cta} skipLabel="Skip for now" onPrimary={onNext} onSkip={onSkip} /> : <Button onClick={onNext}>{cta}</Button>}
         </motion.div>
       </div>
     </Screen>
   );
 }
 
-export const TenantReliabilityScore = () => (
+export function TenantReliabilityScore() {
+  const nav = useNav<ScreenId>();
+  return (
   <ReliabilityScore
     role="tenant"
     title="Your tenant reliability score"
     body="A summary of available rental history and reviews. Review the supporting details; a score does not guarantee approval."
     cta="Continue"
-    next="endOfOnboarding"
+    onNext={() => nav.push('endOfOnboarding')}
   />
-);
+  );
+}
 
 /* ------------------------------------------------------------------ */
 /* End of Onboarding                                                   */
@@ -384,13 +395,15 @@ export const TenantReliabilityScore = () => (
 const END = {
   tenant: { body: "We’ve tailored your feed based on your lifestyle and budget. Let's find a space that feels like home.", home: 'tenantDashboard' },
   landlord: { body: "Your listings now carry the Verified badge. Let's find tenants you can trust.", home: 'landlordDashboard' },
-} as const satisfies Record<'tenant' | 'landlord', { body: string; home: ScreenId }>;
+  unverified: { body: 'Look around and draft your first listing. Verify your ID to publish it and earn the Verified badge.', home: 'landlordDashboard' },
+} as const satisfies Record<'tenant' | 'landlord' | 'unverified', { body: string; home: ScreenId }>;
 
 const END_HOUSES = ['/figma/end-house.webp', '/figma/end-house-2.webp', '/figma/end-house-3.webp', '/figma/end-house-4.webp', '/figma/end-house-5.webp'];
 
 export function EndOfOnboarding({ role = 'tenant' }: { role?: 'tenant' | 'landlord' }) {
   const nav = useNav<ScreenId>();
-  const { body, home } = END[role];
+  const { state } = useStore();
+  const { body, home } = END[role === 'landlord' && !isVerified(state, landlords.shiela) ? 'unverified' : role];
   return (
     <Screen
       background="var(--surface-highlight)"

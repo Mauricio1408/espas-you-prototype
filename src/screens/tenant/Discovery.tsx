@@ -9,10 +9,10 @@ import { RealMap, screenToLngLat } from '../../components/RealMap';
 import { SwipeGallery } from '../../components/SwipeGallery';
 import { emojiFor } from '../../data/emoji';
 import { Calendar, formatDate, Overlay, RangeSlider } from '../../components/Inputs';
-import { costsFor, feed, lifestyleChips, lifestyleMatch, listingById, mapPins, peso, photos, ratingsFor, type Listing, type MapPin } from '../../data/mock';
+import { costsFor, feed, isOccupied, lifestyleChips, lifestyleMatch, listingById, mapPins, peso, photos, ratingLabel, ratingsFor, termsFor, type Listing, type MapPin } from '../../data/mock';
 import { CostBreakdown, DualRating } from '../trust/Trust';
 import { useNav, useParams } from '../../nav/Navigator';
-import { PRICE_MAX, useStore } from '../../state/store';
+import { applicationFor, draftToListing, isVerified, PRICE_MAX, useStore } from '../../state/store';
 import type { ScreenId } from '../registry';
 import './tenant.css';
 
@@ -24,6 +24,8 @@ const spring = [0.32, 0.72, 0, 1] as const;
 
 export function TenantDashboard() {
   const nav = useNav<ScreenId>();
+  const { state } = useStore();
+  const { draft } = state;
   const [chips, setChips] = useState<string[]>(['Urban']);
   const toggle = (c: string) => setChips((xs) => (xs.includes(c) ? xs.filter((x) => x !== c) : [...xs, c]));
 
@@ -31,9 +33,10 @@ export function TenantDashboard() {
     () =>
       feed.map((s) => ({
         ...s,
-        items: s.items.filter((l, i) => chips.length === 0 || (i === 0 && l.id === 'cozy-loft') || chips.some((c) => lifestyleMatch[c]?.(l))),
+        // Whatever Shiela publishes really reaches tenants.
+        items: (s.title === 'Move-in availability' && draft.published ? [draftToListing(draft), ...s.items] : s.items).filter((l, i) => chips.length === 0 || (i === 0 && l.id === 'cozy-loft') || chips.some((c) => lifestyleMatch[c]?.(l))),
       })),
-    [chips],
+    [chips, draft],
   );
 
   return (
@@ -102,7 +105,7 @@ export function MapView({ initialListing, openFilters = false }: { initialListin
 
   const f = state.filters;
   const typeOf = (l: Listing) => (/^Room/.test(l.location) ? 'Room for rent' : /^Studio|^Loft/.test(l.location) ? 'Studio' : /^Condo/.test(l.location) ? 'Condo' : 'Apartment');
-  const pinMatches = (p: MapPin) => !!p.listing && (f.types.length === 0 || f.types.includes(typeOf(p.listing))) && inPrice(p.listing.price, f.price ?? [0, PRICE_MAX]);
+  const pinMatches = (p: MapPin) => !!p.listing && (!f.verifiedOnly || isVerified(state, p.listing.landlord)) && (f.types.length === 0 || f.types.includes(typeOf(p.listing))) && inPrice(p.listing.price, f.price ?? [0, PRICE_MAX]);
 
   return (
     <Screen
@@ -185,11 +188,12 @@ function ListingSheet({ listing, onClose }: { listing: Listing; onClose: () => v
   const nav = useNav<ScreenId>();
   const gallery = listing.gallery ?? [listing.image, photos.aptWarmWood, photos.bathroom, photos.loftWindows];
   const [page, setPage] = useState(0);
-  const { state, update } = useStore();
-  const applied = state.application.status !== 'none' && state.application.listingId === listing.id;
+  const { state, startApplication } = useStore();
+  const applied = applicationFor(state, listing.id);
+  const verified = isVerified(state, listing.landlord);
   const apply = () => {
-    if (applied) return nav.push('applicationStatus');
-    update((s) => ({ ...s, application: { ...s.application, listingId: listing.id } }));
+    if (applied) return nav.push('applicationStatus', { params: { id: listing.id } });
+    startApplication(listing.id);
     nav.push('apply1');
   };
   return (
@@ -228,15 +232,17 @@ function ListingSheet({ listing, onClose }: { listing: Listing; onClose: () => v
             <div className="lsheet__stack">
               <div className="lsheet__row">
                 <span className="verified-row">
-                  <span className="verified-badge">
-                    <img src="/figma/verified-badge.svg" width={19.86} height={19.86} alt="" />
-                    <img className="verified-badge__check" src="/figma/verified-check.svg" width={12} height={12} alt="" />
-                  </span>
-                  <span className="t-b2 c-grey">Verified landlord</span>
+                  {verified && (
+                    <span className="verified-badge">
+                      <img src="/figma/verified-badge.svg" width={19.86} height={19.86} alt="" />
+                      <img className="verified-badge__check" src="/figma/verified-check.svg" width={12} height={12} alt="" />
+                    </span>
+                  )}
+                  <span className="t-b2 c-grey">{verified ? 'Verified landlord' : 'ID not verified yet'}</span>
                 </span>
                 <span className="lsheet__rating">
                   <img src="/figma/icon-star-20.svg" width={20} height={20} alt="" />
-                  <b>{listing.rating.toFixed(2)}</b>
+                  <b>{ratingLabel(listing)}</b>
                   <span>({ratingsFor(listing).property.reviews})</span>
                 </span>
               </div>
@@ -415,10 +421,12 @@ function Amenity({ item }: { item: string }) {
 
 export function ViewListing() {
   const nav = useNav<ScreenId>();
-  const params = useParams<{ id: string }>();
+  /** `owner`: Shiela looking at her own listing. */
+  const params = useParams<{ id: string; owner: boolean }>();
+  const owner = !!params.owner;
   const listing = listingById(params.id ?? 'cozy-loft');
   const isHero = listing.id === 'cozy-loft';
-  const { state, update } = useStore();
+  const { state, startApplication } = useStore();
   const scrollRef = useRef<HTMLDivElement>(null);
   const { scrollY } = useScroll({ container: scrollRef });
   const headerBg = useTransform(scrollY, [300, 380], [0, 1]);
@@ -427,13 +435,24 @@ export function ViewListing() {
   const [moreOpen, setMoreOpen] = useState(false);
   const [readMore, setReadMore] = useState(false);
   const gallery = isHero ? ['/figma/listing-hero.webp', ...(listing.gallery ?? []).slice(1)] : listing.gallery ?? [listing.image, photos.aptWarmWood, photos.bathroom];
-  const applied = state.application.status !== 'none' && state.application.listingId === listing.id;
+  const applied = applicationFor(state, listing.id);
+  const taken = isOccupied(listing);
+  const verified = isVerified(state, listing.landlord);
+  const terms = termsFor(listing);
+  const d = listing.details;
+  const count = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
+  const beds = d ? (d.bedrooms ? count(d.bedrooms, 'bedroom') : 'Studio layout') : isHero ? '4 double beds' : '2 double beds';
+  const baths = d ? count(d.bathrooms, 'bathroom') : isHero ? '2 shared bathrooms' : '1 private bathroom';
+  const occupants = `Up to ${count(listing.maxOccupants ?? 4, 'occupant')}`;
+  const offers = [...(d ? d.amenities.map((a) => `${emojiFor(a)} ${a}`) : amenities.filter((a) => !a.startsWith('👥')))];
+  offers.splice(1, 0, `👥 ${occupants}`);
 
   const rooms = [
-    { img: '/figma/room-furnishing.webp', title: 'Furnishing', sub: 'Fully furnished' },
-    { img: '/figma/room-bedroom.webp', title: 'Bedroom', sub: isHero ? '4 double beds' : '2 double beds' },
-    { img: '/figma/room-bathroom.webp', title: 'Bathroom', sub: isHero ? '2 shared bathrooms' : '1 private bathroom' },
-    { img: '/figma/room-area.webp', title: 'Floor area', sub: isHero ? '100 square meters' : '48 square meters' },
+    { img: '/figma/room-furnishing.webp', title: 'Furnishing', sub: d ? (d.furnishing === 'Semi' ? 'Semi-furnished' : d.furnishing) : 'Fully furnished' },
+    { img: '/figma/room-bedroom.webp', title: 'Bedroom', sub: beds },
+    { img: '/figma/room-bathroom.webp', title: 'Bathroom', sub: baths },
+    // Add Listing never asks for floor area, so a published draft shows its nearest landmark instead.
+    d ? { img: '/figma/room-area.webp', title: 'Getting around', sub: d.transit } : { img: '/figma/room-area.webp', title: 'Floor area', sub: isHero ? '100 square meters' : '48 square meters' },
   ];
 
   return (
@@ -446,20 +465,29 @@ export function ViewListing() {
             <p className="t-h3 underline">{peso(costsFor(listing).monthly)}/month</p>
             <p className="t-b2 c-grey">All-in · {peso(costsFor(listing).moveIn)} at move-in</p>
           </div>
-          <motion.button
-            type="button"
-            className="pill-btn pill-btn--primary action-bar__cta"
-            whileTap={{ scale: 0.96 }}
-            onClick={() => {
-              if (applied) nav.push('applicationStatus');
-              else {
-                update((s) => ({ ...s, application: { ...s.application, listingId: listing.id } }));
+          {owner ? (
+            d ? (
+              <motion.button type="button" className="pill-btn pill-btn--primary action-bar__cta" whileTap={{ scale: 0.96 }} onClick={() => nav.push('addListing5')}>
+                Edit listing
+              </motion.button>
+            ) : (
+              <span className="action-bar__state">{taken ? 'Occupied · rent on track' : 'Your listing'}</span>
+            )
+          ) : (
+            <motion.button
+              type="button"
+              className="pill-btn pill-btn--primary action-bar__cta"
+              disabled={taken && !applied}
+              whileTap={{ scale: 0.96 }}
+              onClick={() => {
+                if (applied) return nav.push('applicationStatus', { params: { id: listing.id } });
+                startApplication(listing.id);
                 nav.push('apply1');
-              }
-            }}
-          >
-            {applied ? 'View application' : 'Apply now'}
-          </motion.button>
+              }}
+            >
+              {applied ? 'View application' : taken ? 'Already rented' : 'Apply now'}
+            </motion.button>
+          )}
         </div>
       }
     >
@@ -471,7 +499,7 @@ export function ViewListing() {
           <div className="vl__hero-tags">
             <span className="vl__hero-left">
               <span className="glass-tag">{listing.location.split(' in ')[0]}</span>
-              {listing.status && <span className="vl__avail">● {listing.status === 'Available now' ? 'Ready to move in' : listing.status}</span>}
+              {listing.status && <span className={`vl__avail ${taken ? 'is-taken' : ''}`}>● {listing.status === 'Available now' ? 'Ready to move in' : listing.status}</span>}
             </span>
             <span className="glass-tag">
               {isHero && page >= gallery.length / 2 ? 20 - (gallery.length - 1 - page) : page + 1} / {isHero ? 20 : gallery.length}
@@ -485,9 +513,9 @@ export function ViewListing() {
             <div className="vl__sub">
               <p className="t-b1-semibold">{listing.location}</p>
               <p className="vl__beds">
-                {isHero ? '4 double beds' : '2 double beds'}
+                {beds}
                 <img src="/figma/dot-grey-4.svg" width={4} height={4} alt="" />
-                Shared bathroom
+                {isHero ? 'Shared bathroom' : baths}
               </p>
             </div>
           </motion.div>
@@ -501,9 +529,11 @@ export function ViewListing() {
               <div className="landlord-row__ring">
                 <img src={isHero ? '/figma/landlord-shiela.webp' : listing.landlord.avatar} alt="" />
               </div>
-              <span className="landlord-row__check">
-                <img src="/figma/icon-check-white-12.svg" width={12} height={12} alt="" />
-              </span>
+              {verified && (
+                <span className="landlord-row__check">
+                  <img src="/figma/icon-check-white-12.svg" width={12} height={12} alt="" />
+                </span>
+              )}
             </div>
             <div className="landlord-row__text">
               <p className="landlord-row__meta">
@@ -512,7 +542,7 @@ export function ViewListing() {
                   <img src="/figma/icon-star-yellow-12.svg" width={12} height={12} alt="" />
                 </span>
                 <img src="/figma/dot-grey-4.svg" width={4} height={4} alt="" />
-                Verified landlord
+                {verified ? 'Verified landlord' : 'ID not verified yet'}
               </p>
               <p className="landlord-row__name">{listing.landlord.name}</p>
             </div>
@@ -542,13 +572,13 @@ export function ViewListing() {
           <div className="vl__block">
             <h2 className="vl__h2">What this place offers</h2>
             <div className="amenities">
-              {amenities.map((a) => (
+              {offers.map((a) => (
                 <p key={a} className="amenity">
                   <Amenity item={a} />
                 </p>
               ))}
               <AnimatePresence initial={false}>
-                {moreOpen &&
+                {moreOpen && !d &&
                   moreAmenities.map((a, i) => (
                     <motion.p key={a} className="amenity" initial={{ opacity: 0, x: -10, height: 0 }} animate={{ opacity: 1, x: 0, height: 24 }} exit={{ opacity: 0, height: 0 }} transition={{ delay: i * 0.03, duration: 0.25 }}>
                       <Amenity item={a} />
@@ -556,9 +586,11 @@ export function ViewListing() {
                   ))}
               </AnimatePresence>
             </div>
-            <Button variant="primary" size="md" className="btn--dark" onClick={() => setMoreOpen((o) => !o)}>
-              {moreOpen ? 'Show less' : '8 more amenities'}
-            </Button>
+            {!d && (
+              <Button variant="primary" size="md" className="btn--dark" onClick={() => setMoreOpen((o) => !o)}>
+                {moreOpen ? 'Show less' : '8 more amenities'}
+              </Button>
+            )}
           </div>
 
           <img src="/figma/divider-dashed.svg" width={385} height={1} alt="" />
@@ -573,8 +605,8 @@ export function ViewListing() {
           <div className="vl__block">
             <h2 className="vl__h2">Lease terms and house rules</h2>
             <ul className="rules">
-              <li>Minimum lease: 6 months</li>
-              <li>Advance rent: 1 month · Deposit: 1 month</li>
+              <li>Minimum lease: {terms.minLease}</li>
+              <li>Advance rent: {terms.advance} · Deposit: {terms.deposit}</li>
               <li>No smoking</li>
               <li>Keep noise down at night</li>
             </ul>
@@ -585,7 +617,7 @@ export function ViewListing() {
           <div className="vl__block vl__block--about">
             <h2 className="vl__h2">About this place</h2>
             <p className="vl__about">
-              Explore this loft in Uptown Center, Manila. Review the amenities and lease terms, and ask the landlord about transport options and neighborhood conditions before applying.
+              {isHero ? 'Explore this loft in Uptown Center, Manila.' : d ? `${listing.title}, ${d.city}. ${d.transit}.` : `${listing.title}. ${listing.location.replace(', Philippines', '')}.`} Review the amenities and lease terms, and ask the landlord about transport options and neighborhood conditions before applying.
             </p>
             <AnimatePresence initial={false}>
               {readMore && (
@@ -597,9 +629,11 @@ export function ViewListing() {
                 </motion.div>
               )}
             </AnimatePresence>
-            <Button variant="primary" size="md" className="btn--dark" onClick={() => setReadMore((r) => !r)}>
-              {readMore ? 'Show less' : 'Read more'}
-            </Button>
+            {isHero && (
+              <Button variant="primary" size="md" className="btn--dark" onClick={() => setReadMore((r) => !r)}>
+                {readMore ? 'Show less' : 'Read more'}
+              </Button>
+            )}
           </div>
         </div>
       </div>
@@ -624,7 +658,7 @@ export function ViewListing() {
           >
             <img src="/figma/glass-share-20.svg" width={20} height={20} alt="" />
           </motion.button>
-          <GlassHeart id={listing.id} size={20} pad={10} />
+          {!owner && <GlassHeart id={listing.id} size={20} pad={10} />}
         </div>
       </div>
     </Screen>

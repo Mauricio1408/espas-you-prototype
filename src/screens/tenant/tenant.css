@@ -114,7 +114,7 @@
   align-items: center;
   gap: 4px;
   font: 400 12px/20px var(--font-body);
-  color: var(--yellow-400);
+  color: var(--yellow-500);
 }
 .lcard__overlay {
   position: absolute;
@@ -567,7 +567,7 @@
 }
 .lsheet__rating b {
   font-weight: 600;
-  color: var(--yellow-400);
+  color: var(--yellow-500);
 }
 .lsheet__rating span {
   opacity: 0.8;
@@ -578,7 +578,7 @@
   gap: 8px;
   height: 10px; /* Body/B-2 cap-trimmed */
   font: 400 14px/normal var(--font-body);
-  color: rgba(30, 30, 30, 0.6);
+  color: var(--neutral-400);
 }
 .lsheet__cta {
   display: flex;
@@ -674,7 +674,7 @@
   display: block; /* a block (not flex) so the cap-trim applies */
   text-align: center;
   font: 400 16px/24px var(--font-body);
-  color: rgba(30, 30, 30, 0.6);
+  color: var(--neutral-400);
   text-box: trim-both cap alphabetic;
 }
 .vl__beds img {
@@ -1199,3 +1199,22 @@
 }
 .vl__hero-left { display: flex; align-items: center; gap: 8px; }
 .vl__avail { font: 600 12px/1 var(--font-body); color: var(--success); background: var(--green-100); padding: 6px 10px; border-radius: 99px; }
+
+/* Homes with a tenant in them: visible, never applicable. */
+.lcard__status.is-taken,
+.vl__avail.is-taken {
+  color: var(--neutral-400);
+}
+.action-bar__state {
+  font: 600 16px/24px var(--font-body);
+  color: var(--neutral-500);
+}
+.pill-btn:disabled {
+  background: var(--neutral-200);
+  color: var(--neutral-500);
+  box-shadow: none;
+}
+.vl__avail.is-taken {
+  background: var(--neutral-200);
+  color: var(--neutral-500);
+}
