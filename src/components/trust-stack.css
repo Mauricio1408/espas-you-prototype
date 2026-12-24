@@ -119,6 +119,11 @@
   color: var(--red-300);
 }
 
+.tstack__chip--grey {
+  background: var(--neutral-100);
+  color: var(--text-grey);
+}
+
 .tstack__chip--green {
   display: inline-flex;
   align-items: center;
@@ -154,7 +159,7 @@
 }
 
 .tstack__pill-label {
-  font: 700 9.5px/1 var(--font-body);
+  font: 700 12px/1 var(--font-body);
   letter-spacing: 0.08em;
   opacity: 0.78;
   text-transform: uppercase;

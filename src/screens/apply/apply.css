@@ -87,7 +87,7 @@
 }
 .applying__kicker {
   text-box: trim-both cap alphabetic;
-  font: 400 10px/normal var(--font-body);
+  font: 400 12px/normal var(--font-body);
   color: var(--text-grey);
 }
 .applying__stack {
@@ -402,7 +402,7 @@
   padding: 4px 8px;
   border-radius: 1000px;
   background: #dbdbd7;
-  font: 400 10px/normal var(--font-body);
+  font: 400 12px/normal var(--font-body);
   color: var(--text-grey);
 }
 .doc__sub {
@@ -473,7 +473,8 @@
   display: flex;
   align-items: flex-start;
   gap: 12px;
-  padding: 4px 0;
+  margin-block: -4px;
+  padding: 8px 0;
   cursor: pointer;
 }
 .consent__text {
@@ -574,7 +575,8 @@
 .timeline {
   display: flex;
   flex-direction: column;
-  margin-top: 12px;
+  margin: 12px 0 0;
+  list-style: none;
   padding: 16px;
   border-radius: 16px;
   background: var(--surface-highlight);
@@ -747,7 +749,7 @@
 .afford__scale {
   position: relative;
   height: 16px;
-  font: 400 11px/13px var(--font-body);
+  font: 400 12px/13px var(--font-body);
   color: var(--text-grey);
 }
 .afford__scale span {

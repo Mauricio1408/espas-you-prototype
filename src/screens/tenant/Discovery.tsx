@@ -3,7 +3,7 @@ import { useMemo, useRef, useState } from 'react';
 import { Screen } from '../../components/Chrome';
 import { DUR, EASE, revealInRow } from '../../lib/motion';
 import { Icon3D } from '../../components/Icon3D';
-import { Button, Switch } from '../../components/Controls';
+import { Button, RovingGroup, Switch } from '../../components/Controls';
 import { GlassHeart, ListingCard, TenantBottomNav, toast } from '../../components/Feed';
 import { RealMap, screenToLngLat } from '../../components/RealMap';
 import { SwipeGallery } from '../../components/SwipeGallery';
@@ -40,7 +40,7 @@ export function TenantDashboard() {
   );
 
   return (
-    <Screen footer={<TenantBottomNav active="discover" />}>
+    <Screen title="Find a home" footer={<TenantBottomNav active="discover" />}>
       <div className="scroll dash">
         <div className="dash__head">
           <motion.button type="button" layoutId="search-bar" className="dash-search" onClick={() => nav.push('mapView', { transition: 'smart' })} whileTap={{ scale: 0.98 }} transition={{ duration: DUR.smart, ease: EASE }}>
@@ -109,6 +109,7 @@ export function MapView({ initialListing, openFilters = false }: { initialListin
 
   return (
     <Screen
+      title="Map view"
       tone="light"
       indicator={active ? 'offwhite' : 'dark'}
       background="#e8e6e1"
@@ -132,6 +133,8 @@ export function MapView({ initialListing, openFilters = false }: { initialListin
                         className={`pin ${isActive ? 'is-active' : ''} ${ok ? '' : 'is-inactive'}`}
                         style={{ left: pt.x, top: pt.y }}
                         disabled={!ok}
+                        aria-label={p.listing ? `${p.listing.title}, ${peso(p.listing.price)} a month` : p.label}
+                        aria-pressed={isActive}
                         initial={{ opacity: 0, y: 12, scale: 0.8 }}
                         animate={{ opacity: 1, y: 0, scale: isActive ? 1.08 : 1 }}
                         transition={{ type: 'spring', stiffness: 420, damping: 24, delay: active ? 0 : 0.1 + i * 0.04 }}
@@ -302,7 +305,7 @@ function FilterSheet({ open, onClose, onApply }: { open: boolean; onClose: () =>
   const label = none ? '1000+' : String(count);
 
   return (
-    <Overlay open={open} onClose={onClose}>
+    <Overlay open={open} label="Filters" onClose={onClose}>
       <div className="filters">
         <button type="button" className="date-sheet__close" onClick={onClose} aria-label="Close">
           <img src="/figma/icon-x.svg" width={32} height={32} alt="" />
@@ -312,7 +315,7 @@ function FilterSheet({ open, onClose, onApply }: { open: boolean; onClose: () =>
           <div className="filters__content">
             <div className="filters__group">
               <p className="filters__label">Move-in date</p>
-              <div className="seg-control" role="tablist">
+              <RovingGroup role="tablist" label="Move-in date" className="seg-control">
                 {['Available now', 'On a later date'].map((t, i) => {
                   const on = (i === 1) === later;
                   return (
@@ -325,7 +328,7 @@ function FilterSheet({ open, onClose, onApply }: { open: boolean; onClose: () =>
                     </button>
                   );
                 })}
-              </div>
+              </RovingGroup>
               <AnimatePresence initial={false}>
                 {later && (
                   <motion.div className="filters__calendar" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.35, ease: spring }}>

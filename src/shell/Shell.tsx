@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { listingById } from '../data/mock';
 import { Navigator, type Entry, type NavApi } from '../nav/Navigator';
 import { pathTo, registry, screenIds, type Journey, type ScreenId } from '../screens/registry';
-import { useStore, useTenantScore, withSample } from '../state/store';
+import { isTenantVerified, setStayIn, shielaApplication, useStore, useTenantScore, withSample } from '../state/store';
 import { scoreLabel } from '../data/score';
 import { DUR } from '../lib/motion';
 import { Device } from './Device';
@@ -18,6 +18,13 @@ const journeyStart: Record<Journey, ScreenId[]> = {
 };
 
 /** Sections in the order a person meets them; the numbers follow the Figma file. */
+/** Where Juan's approved stay is in time. Stands in for months passing. */
+const STAYS = [
+  { id: undefined, label: 'Approved' },
+  { id: 'movedIn', label: 'Moved in' },
+  { id: 'ended', label: 'Lease ended' },
+] as const;
+
 const FLOW = ['01', '02', '03', '04', '06', '07', '05', '08'];
 const sectionName = (s: string) => s.replace(/^\d+ /, '').replace(/ \(.*\)$/, '');
 
@@ -76,6 +83,8 @@ export function Shell() {
     if (j !== 'shared' && j !== journey) setJourney(j);
     // These screens only exist once Juan has applied (or been approved).
     if (['apply5', 'applicationStatus', 'rateStay', 'reviewApplicant', 'landlordApproved'].includes(id)) update((s) => withSample(s, ['rateStay', 'applicationStatus', 'landlordApproved'].includes(id)));
+    // Rating opens when the lease ends.
+    if (id === 'rateStay') update((s) => setStayIn(s, 'ended'));
     nav.current?.reset(pathTo(id), { transition: 'dissolve' });
     setDrawer(false);
   };
@@ -102,6 +111,14 @@ export function Shell() {
     declined: 'Declined',
   }[state.application.status];
 
+  // Juan's approved stay with Shiela: the one the Stay control moves through time.
+  const stayApp = shielaApplication(state);
+  const canMove = stayApp?.status === 'approved';
+  const setStay = (stay: (typeof STAYS)[number]['id']) => {
+    update((s) => setStayIn(s, stay));
+    if (journey === 'tenant') nav.current?.reset(pathTo('applicationStatus'), { transition: 'dissolve', params: { id: stayApp?.listingId } });
+  };
+
   const linked = state.tenant.history === 'linked';
 
   const panel = (
@@ -114,9 +131,9 @@ export function Shell() {
             <p className="panel__kicker">Interactive prototype</p>
           </div>
         </div>
-        <div className="segmented" role="tablist" aria-label="Journey">
+        <div className="segmented" role="group" aria-label="Journey">
           {(['tenant', 'landlord'] as Journey[]).map((j) => (
-            <button key={j} role="tab" aria-selected={journey === j} className={journey === j ? 'is-active' : ''} onClick={() => startJourney(j)}>
+            <button key={j} type="button" aria-pressed={journey === j} className={journey === j ? 'is-active' : ''} onClick={() => startJourney(j)}>
               {journey === j && <motion.span layoutId="seg" className="segmented__thumb" transition={{ type: 'spring', stiffness: 500, damping: 38 }} />}
               <span>{j === 'tenant' ? 'Tenant journey' : 'Landlord journey'}</span>
             </button>
@@ -166,6 +183,10 @@ export function Shell() {
               <dd>{scoreLabel(tenantScore)}</dd>
             </div>
             <div>
+              <dt>Juan’s ID</dt>
+              <dd>{isTenantVerified(state) ? 'Verified' : 'Skipped, can’t send'}</dd>
+            </div>
+            <div>
               <dt>Shiela’s ID</dt>
               <dd>{state.landlord.verification === 'verified' ? 'Verified' : 'Skipped, can’t publish'}</dd>
             </div>
@@ -174,6 +195,19 @@ export function Shell() {
               <dd>{state.favorites.length}</dd>
             </div>
           </dl>
+          <fieldset className="stay-control" disabled={!canMove}>
+            <legend>
+              Stay
+              <small>{canMove ? 'Moves the approved stay through the lease' : 'Opens once Shiela approves Juan'}</small>
+            </legend>
+            <div className="segmented segmented--three">
+              {STAYS.map(({ id, label }) => (
+                <button key={label} type="button" aria-pressed={canMove && stayApp.stay === id} className={canMove && stayApp.stay === id ? 'is-active is-filled' : ''} onClick={() => setStay(id)}>
+                  <span>{label}</span>
+                </button>
+              ))}
+            </div>
+          </fieldset>
           <button
             type="button"
             role="switch"

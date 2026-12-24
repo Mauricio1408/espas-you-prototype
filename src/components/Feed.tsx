@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useState } from 'react';
 import { costsFor, isOccupied, peso, ratingLabel, type Landlord, type Listing } from '../data/mock';
 import { useNav } from '../nav/Navigator';
+import { onActivate } from '../lib/onActivate';
 import { isVerified, sentApplications, useStore } from '../state/store';
 
 const spring = [0.32, 0.72, 0, 1] as const;
@@ -71,7 +72,7 @@ export function ListingCard({ listing, index = 0 }: { listing: Listing; index?: 
       role="button"
       tabIndex={0}
       onClick={() => nav.push('viewListing', { params: { id: listing.id } })}
-      onKeyDown={(e) => e.key === 'Enter' && nav.push('viewListing', { params: { id: listing.id } })}
+      onKeyDown={onActivate(() => nav.push('viewListing', { params: { id: listing.id } }))}
       initial={{ opacity: 0, x: 24 }}
       animate={{ opacity: 1, x: 0 }}
       exit={{ opacity: 0, scale: 0.9 }}

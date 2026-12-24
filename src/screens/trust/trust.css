@@ -14,7 +14,7 @@
 .ring__label { display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
 .ring__label b { font: 700 40px/1 var(--font-display); color: var(--text-black); }
 .ring--compact .ring__label b { font-size: 28px; }
-.ring--compact .ring__label span { font-size: 10px; margin-top: 0; }
+.ring--compact .ring__label span { font-size: 12px; margin-top: 0; }
 .ring__label span { font: 600 12px/1.4 var(--font-body); color: var(--text-grey); margin-top: 4px; }
 
 .factors { display: flex; flex-direction: column; gap: var(--v-4); }
@@ -79,12 +79,12 @@
 .rate-card { background: var(--surface-highlight); border-radius: 16px; padding: var(--v-4); box-shadow: var(--elevation-default); }
 .rate-card__head { font: 700 16px/1.3 var(--font-display); color: var(--text-black); }
 .rate-card__hint { font: 400 12px/1.4 var(--font-body); color: var(--text-grey); margin: 2px 0 6px; }
-.rate-row { display: flex; align-items: center; justify-content: space-between; height: 34px; font: 500 14px/1.3 var(--font-body); color: var(--text-grey); }
-/* Figma: 22px stars, 4 apart, rows 34 apart. The gaps are part of each tap target. */
-.stars { display: flex; margin-right: -2px; }
-.stars :is(button, span) { display: grid; place-items: center; width: 26px; height: 34px; font-size: 24px; line-height: 1; color: var(--neutral-200); background: none; border: 0; }
+.rate-row { display: flex; align-items: center; justify-content: space-between; height: 44px; font: 500 14px/1.3 var(--font-body); color: var(--text-grey); }
+/* Each star is a full 44px tap target. The outline carries the shape: pale fills alone are under 3:1. */
+.stars { display: flex; margin-right: -10px; }
+.stars :is(button, span) { display: grid; place-items: center; width: 44px; height: 44px; font-size: 28px; line-height: 1; color: var(--surface-highlight); -webkit-text-stroke: 1.5px #7d7d79; paint-order: stroke fill; background: none; border: 0; }
 .stars button { cursor: pointer; }
-.stars .is-on { color: var(--yellow-400); }
+.stars .is-on { color: var(--yellow-400); -webkit-text-stroke-color: #8a6d00; }
 .comment-field { display: block; width: 100%; height: 96px; resize: none; padding: 14px 16px; border-radius: 16px; border: 1px solid var(--neutral-200); background: var(--surface-highlight); font: 400 12px/1.5 var(--font-body); color: var(--text-black); }
 .comment-field::placeholder { color: var(--text-grey); opacity: 1; }
 

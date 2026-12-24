@@ -186,6 +186,7 @@ export function SignInOptions() {
   });
   return (
     <Screen
+      title="Sign in options"
       indicator="grey"
       className="auth"
       backdrop={
@@ -249,6 +250,7 @@ export function LogIn() {
 
   return (
     <Screen
+      title="Log in"
       indicator="grey"
       className="auth"
       backdrop={
@@ -306,6 +308,7 @@ export function SignUp() {
 
   return (
     <Screen
+      title="Create an account"
       indicator="grey"
       className="auth"
       backdrop={

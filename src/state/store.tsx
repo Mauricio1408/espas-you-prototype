@@ -115,12 +115,19 @@ export type Application = {
   listingId: string;
   about: { name: string; phone: string; email: string; address: string; occupants: string; gender: string };
   work: { employer: string; jobTitle: string; income: string; years: string };
-  docs: { id: boolean; payslip: boolean };
+  /** The ID itself is checked once, on the profile (`tenant.verification`). */
+  docs: { payslip: boolean };
   moveIn: string;
   message: string;
   submittedAt: string | null;
   viewing?: boolean;
+  consent?: boolean;
+  /** After approval: unset until move-in. Ratings open once the lease has ended. */
+  stay?: 'movedIn' | 'ended';
 };
+
+/** Skipping the ID step means no Verified badge, and no sending or publishing until it is done. */
+type IdCheck = { idType: string; idFront: boolean; idBack: boolean; verification: 'verified' | 'skipped' };
 
 export type AppState = {
   role: Role | null;
@@ -138,7 +145,7 @@ export type AppState = {
     notifications: boolean | null;
     /** Rent history linked for the Reliability Score. 'skipped' = Building history. */
     history: 'linked' | 'skipped';
-  };
+  } & IdCheck;
   favorites: string[];
   /** True after the first real swipe on a listing row; retires the slide hint. */
   rowSwiped: boolean;
@@ -157,22 +164,19 @@ export type AppState = {
     phone: string;
     address: string;
     emergency: { name: string; phone: string; address: string; relation: string };
-    idType: string;
-    idFront: boolean;
-    idBack: boolean;
-    /** Skipping the ID step means no Verified badge and no publishing until it is done. */
-    verification: 'verified' | 'skipped';
     notifications: boolean | null;
     decisions: Record<string, ApplicantStatus>;
-  };
+  } & IdCheck;
 };
+
+const demoId: IdCheck = { idType: "Driver's license", idFront: false, idBack: false, verification: 'verified' }; // the demo starts after onboarding
 
 const blankApplication: Application = {
   status: 'none',
   listingId: 'cozy-loft',
   about: { name: juan.name, phone: juan.phone, email: juan.email, address: juan.address, occupants: juan.occupants, gender: 'Male' },
   work: { employer: juan.employer, jobTitle: juan.jobTitle, income: '68,500', years: juan.years },
-  docs: { id: true, payslip: false },
+  docs: { payslip: false },
   moveIn: juan.moveIn,
   message: juan.message,
   submittedAt: null,
@@ -193,6 +197,7 @@ export const initialState: AppState = {
     budget: [12000, 20000],
     notifications: null,
     history: 'linked',
+    ...demoId,
   },
   favorites: defaultFavorites,
   rowSwiped: false,
@@ -211,10 +216,7 @@ export const initialState: AppState = {
     phone: shiela.phone,
     address: shiela.address,
     emergency: shiela.emergency,
-    idType: "Driver's license",
-    idFront: false,
-    idBack: false,
-    verification: 'verified', // the demo starts after onboarding
+    ...demoId,
     notifications: null,
     decisions: Object.fromEntries(applicants.map((a) => [a.id, a.status])),
   },
@@ -228,6 +230,7 @@ export const applicationFor = (s: AppState, listingId: string) => sentApplicatio
 /** Juan reaches Shiela only through a home that is hers. */
 export const shielaApplication = (s: AppState) => sentApplications(s).find((a) => isShielas(listingById(a.listingId)));
 /** Every other landlord in the demo is verified; Shiela's badge follows her ID step. */
+export const isTenantVerified = (s: AppState) => s.tenant.verification === 'verified';
 export const isVerified = (s: AppState, l: Landlord) => l.name !== landlords.shiela.name || s.landlord.verification === 'verified';
 
 /** Shiela's applicants with their live status, home and score. Juan is absent until he applies to her. */
@@ -248,12 +251,22 @@ function startApplicationIn(s: AppState, listingId: string): AppState {
   return {
     ...s,
     past: cur.status === 'none' ? s.past : [cur, ...s.past],
-    application: { ...cur, listingId, status: 'none', submittedAt: null, viewing: false, message: cur.message.replace(/^Hi \w+!/, `Hi ${host}!`) },
+    application: { ...cur, listingId, status: 'none', submittedAt: null, viewing: false, consent: false, stay: undefined, message: cur.message.replace(/^Hi \w+!/, `Hi ${host}!`) },
   };
 }
 
+/** Juan starts over as someone who has sent nothing: what skipping the ID step leaves him with. */
+export const freshTenant = (s: AppState): AppState => ({
+  ...s,
+  past: [],
+  application: { ...s.application, status: 'none', submittedAt: null, viewing: false, consent: false, stay: undefined },
+  review: initialState.review,
+  conversation: seedConversation,
+  landlord: { ...s.landlord, decisions: { ...s.landlord.decisions, juan: initialState.landlord.decisions.juan } },
+});
+
 export function submitApplicationIn(s: AppState, patch: Partial<Application> = {}): AppState {
-  const application: Application = { ...s.application, ...patch, status: 'submitted', submittedAt: 'Today, 9:41 AM' };
+  const application: Application = { ...s.application, ...patch, status: 'submitted', submittedAt: 'Today, 9:41 AM', stay: undefined };
   if (!isShielas(listingById(application.listingId))) return { ...s, application };
   return {
     ...s,
@@ -268,7 +281,7 @@ function decideIn(s: AppState, id: string, status: ApplicantStatus): AppState {
   if (id !== 'juan') return { ...s, landlord };
   const target = shielaApplication(s);
   if (!target) return s; // nothing to decide until he applies
-  const next = (a: Application): Application => (a === target ? { ...a, status: status === 'Approved' ? 'approved' : status === 'Declined' ? 'declined' : 'submitted' } : a);
+  const next = (a: Application): Application => (a === target ? { ...a, status: status === 'Approved' ? 'approved' : status === 'Declined' ? 'declined' : 'submitted', stay: undefined } : a);
   const chat = s.conversation.filter((m) => m.from !== 'shiela' || !DECISION.test(m.text));
   const note =
     status === 'Approved'
@@ -276,13 +289,22 @@ function decideIn(s: AppState, id: string, status: ApplicantStatus): AppState {
       : status === 'Declined'
         ? 'Thanks so much for applying, Juan. I’ve gone with another applicant this time — wishing you the best in your search.'
         : null;
-  return { ...s, landlord, application: next(s.application), past: s.past.map(next), conversation: note ? [...chat, { from: 'shiela', text: note }] : chat };
+  return { ...s, landlord, review: initialState.review, application: next(s.application), past: s.past.map(next), conversation: note ? [...chat, { from: 'shiela', text: note }] : chat };
 }
 
 /** The side panel can open a screen that only exists after Juan applies; give it an application to show. */
-export function withSample(s: AppState, decided: boolean): AppState {
+export function withSample(state: AppState, decided: boolean): AppState {
+  const s: AppState = { ...state, tenant: { ...state.tenant, verification: 'verified' } };
   const sent = shielaApplication(s) ? s : submitApplicationIn(startApplicationIn(s, 'cozy-loft'));
   return decided && shielaApplication(sent)?.status === 'submitted' ? decideIn(sent, 'juan', 'Approved') : sent;
+}
+
+/** Juan's approved stay with Shiela, if there is one, moved to another point in the lease. */
+export function setStayIn(s: AppState, stay: Application['stay']): AppState {
+  const target = shielaApplication(s);
+  if (target?.status !== 'approved') return s;
+  const next = (a: Application) => (a === target ? { ...a, stay } : a);
+  return { ...s, application: next(s.application), past: s.past.map(next) };
 }
 
 type Action =
@@ -301,7 +323,8 @@ function load(): AppState {
     const raw = localStorage.getItem(KEY);
     if (!raw) return initialState;
     const parsed = JSON.parse(raw) as Partial<AppState>;
-    const state = { ...initialState, ...parsed };
+    // Sessions saved before the tenant ID check have no `verification`; they count as verified.
+    const state = { ...initialState, ...parsed, tenant: { ...initialState.tenant, ...parsed.tenant } };
     syncPublished(state.draft);
     return state;
   } catch {

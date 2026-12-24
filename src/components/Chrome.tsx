@@ -27,6 +27,8 @@ export function HomeIndicator({ tone = 'dark' }: { tone?: Indicator }) {
 
 type ScreenProps = {
   children: ReactNode;
+  /** Heading for screen readers, on screens whose design has no visible title. */
+  title?: string;
   /** Glyph colour of the status bar + home indicator. */
   tone?: Tone;
   background?: string;
@@ -44,11 +46,12 @@ type ScreenProps = {
 };
 
 /** A 440 × 950 frame: status bar, flexible body, home indicator. */
-export function Screen({ children, tone = 'dark', background, className = '', style, backdrop, footer, hideHomeIndicator, indicator, hideStatusBar }: ScreenProps) {
+export function Screen({ children, title, tone = 'dark', background, className = '', style, backdrop, footer, hideHomeIndicator, indicator, hideStatusBar }: ScreenProps) {
   return (
     <div className={`screen ${className}`} style={{ background, ...style }}>
       {backdrop}
       <StatusBar tone={tone} hidden={hideStatusBar} />
+      {title && <h1 className="sr-only">{title}</h1>}
       <div className="screen__body">{children}</div>
       {footer}
       {!hideHomeIndicator && <HomeIndicator tone={indicator ?? tone} />}

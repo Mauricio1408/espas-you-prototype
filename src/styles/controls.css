@@ -406,7 +406,29 @@
 button.dash-section__head::after {
   content: '';
   position: absolute;
-  inset: 50% -8px auto;
+  inset: 50% -10px auto;
   height: 44px;
   translate: 0 -50%;
+}
+
+/* ---------- 44px tap areas ----------
+   Small controls keep their drawn size; an invisible pad around the centre takes the tap.
+   `:where` has no weight, so controls that are already absolutely placed stay put. */
+:where(
+  .field__eye, .auth-form__switch button, button.auth-form__switch, .round-icon, .map-tool, .glass-btn, .glass-round, .lsheet__close, .pill-btn, .pin,
+  .rvf-doc__view, .rvf-profile__btn, .rvf-back, .thumb__x, .al-skip, .ll-addprop, .range__thumb, .stepper__ctrl button
+) {
+  position: relative;
+}
+:is(
+  .field__eye, .auth-form__switch button, button.auth-form__switch, .round-icon, .map-tool, .glass-btn, .glass-round, .lsheet__close, .pill-btn, .pin,
+  .rvf-doc__view, .rvf-profile__btn, .rvf-back, .thumb__x, .al-skip, .ll-addprop, .range__thumb, .stepper__ctrl button
+)::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
 }

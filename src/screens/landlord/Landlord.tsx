@@ -1,20 +1,23 @@
-import { AnimatePresence, motion, useIsPresent, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ArrowLeft, Check, FileText, Grid, Home, Image as ImageIcon, MessageCircle, Truck, X } from 'react-feather';
-import { HomeIndicator, Screen, StatusBar } from '../../components/Chrome';
-import { DUR, EASE, revealInRow } from '../../lib/motion';
+import { ArrowLeft, FileText, Grid, Home, MessageCircle, Truck } from 'react-feather';
+import { Screen } from '../../components/Chrome';
+import { revealInRow } from '../../lib/motion';
+import { onActivate } from '../../lib/onActivate';
+import { useDialog } from '../../lib/useDialog';
 import { Icon3D, IconLabel } from '../../components/Icon3D';
-import { BackLink, Button, PhoneField, PrimaryWithSkip, ProgressBar, RadioCard, TitleBlock } from '../../components/Controls';
+import { Button, PhoneField, PrimaryWithSkip, RovingGroup, TitleBlock } from '../../components/Controls';
 import { CardRating, toast } from '../../components/Feed';
 import { Overlay } from '../../components/Inputs';
 import { SuccessBadge } from '../../components/Success';
 import { emojiFor } from '../../data/emoji';
-import { isOccupied, juan, landlordListings, landlords, landlordThreads, listingById, peso, ratingLabel, type Applicant, type ApplicantStatus, type Listing } from '../../data/mock';
+import { isOccupied, juan, landlordListings, landlords, landlordThreads, listingById, peso, ratingLabel, termsFor, type Applicant, type ApplicantStatus, type Listing } from '../../data/mock';
 import { applicantLedgers, band, computeScore } from '../../data/score';
 import { ScoreFactors, ScoreRing } from '../trust/Trust';
 import '../trust/trust.css';
 import { Portal, useNav, useParams } from '../../nav/Navigator';
 import { applicantQueue, draftToListing, initialDraft, isVerified, isWaiting, shielaApplication, useStore } from '../../state/store';
+import { FormFrame, VerifyIdentity } from '../onboarding/IdStep';
 import { NotificationsStep, ReliabilityScore, rise } from '../onboarding/Onboarding';
 import type { ScreenId } from '../registry';
 import '../apply/apply.css';
@@ -27,26 +30,6 @@ const spring = [0.32, 0.72, 0, 1] as const;
 /* ------------------------------------------------------------------ */
 /* Landlord onboarding frame — header fixed, form scrolls, CTA pinned  */
 /* ------------------------------------------------------------------ */
-
-export function LandlordFrame({ step, children, cta, ctaSpace = 125 }: { step?: number; children: ReactNode; cta: ReactNode; ctaSpace?: number }) {
-  const nav = useNav();
-  return (
-    <Screen indicator="grey">
-      <div className="step__back" style={{ left: 28, top: 19 }}>
-        <BackLink onClick={nav.back} />
-      </div>
-      {step && (
-        <div className="step-scroll__progress" style={{ top: 79 }}>
-          <ProgressBar step={step} />
-        </div>
-      )}
-      <div className="scroll ll-scroll" style={{ bottom: ctaSpace }}>
-        <div className="ll-content">{children}</div>
-      </div>
-      <div className="ll-cta">{cta}</div>
-    </Screen>
-  );
-}
 
 export function LField({ label, value, onChange, inputMode }: { label: string; value: string; onChange: (v: string) => void; inputMode?: 'tel' | 'text' }) {
   return (
@@ -72,7 +55,7 @@ export function LandlordBasicInfo() {
   const [address, setAddress] = useState(`${ll.address}, Capiz`);
   const ok = name.trim().length > 2 && phone.replace(/\D/g, '').length >= 10 && address.trim().length > 3;
   return (
-    <LandlordFrame
+    <FormFrame
       step={2}
       cta={
         <PrimaryWithSkip
@@ -95,7 +78,7 @@ export function LandlordBasicInfo() {
         <PhoneField value={phone} onChange={setPhone} />
         <LField label="Address" value={address} onChange={setAddress} />
       </motion.div>
-    </LandlordFrame>
+    </FormFrame>
   );
 }
 
@@ -109,7 +92,7 @@ export function LandlordEmergency() {
   const [relation, setRelation] = useState(e.relation);
   const ok = name.trim().length > 2 && phone.replace(/\D/g, '').length >= 10 && address.trim().length > 3 && !!relation;
   return (
-    <LandlordFrame
+    <FormFrame
       step={3}
       cta={
         <PrimaryWithSkip
@@ -133,7 +116,7 @@ export function LandlordEmergency() {
         <LField label="Address" value={address} onChange={setAddress} />
         <div className="ll-relations">
           <span className="t-b1">Relationship</span>
-          <div className="prefs__chips" role="radiogroup">
+          <RovingGroup label="Relationship" className="prefs__chips">
             {['Spouse', 'Parent', 'Sibling', 'Friend'].map((r) => {
               const on = relation === r;
               return (
@@ -146,274 +129,19 @@ export function LandlordEmergency() {
                 </motion.button>
               );
             })}
-          </div>
+          </RovingGroup>
         </div>
       </motion.div>
-    </LandlordFrame>
+    </FormFrame>
   );
 }
 
 /* ------------------------------------------------------------------ */
-/* 4 / 5 — Verify identity + ID scan modal                             */
+/* 4 / 5 — Verify identity (shared with the tenant: onboarding/IdStep) */
 /* ------------------------------------------------------------------ */
 
-const ID_TYPES = ["Driver's license", 'Passport', 'PhilSys Card'];
-
-export function LandlordVerify({ autoScan = false }: { autoScan?: boolean }) {
-  const nav = useNav<ScreenId>();
-  const { state, update } = useStore();
-  const ll = state.landlord;
-  const [idType, setIdType] = useState(ll.idType);
-  const [scan, setScan] = useState<null | 'front' | 'back'>(autoScan ? 'front' : null);
-  const captured = ll.idFront && ll.idBack;
-  /** Opened from Add Listing: verify, then return to the review step. */
-  const { toPublish } = useParams<{ toPublish: boolean }>();
-  const finish = (verification: 'verified' | 'skipped') => {
-    update((s) => ({ ...s, landlord: { ...s.landlord, verification } }));
-    if (!toPublish) return nav.push('landlordNotifications');
-    if (verification === 'verified') toast('ID verified · you can publish now');
-    nav.back();
-  };
-
-  return (
-    <LandlordFrame
-      step={toPublish ? undefined : 4}
-      cta={
-        <PrimaryWithSkip
-          label={captured ? 'Submit' : 'Next'}
-          skipLabel={toPublish ? 'Not now' : 'Skip this process'}
-          onPrimary={() => (captured ? finish('verified') : setScan(ll.idFront ? 'back' : 'front'))}
-          onSkip={() => finish('skipped')}
-        />
-      }
-    >
-      <motion.div {...rise()}>
-        <TitleBlock
-          subtitle={toPublish ? 'Before you publish' : '4 / 5'}
-          title="Verify your identity"
-          description={toPublish ? 'Publishing needs a verified ID. Your draft is saved.' : 'You need this to publish a listing and earn the Verified badge. You can skip it and do it later.'}
-        />
-      </motion.div>
-      <motion.div className="ll-fields" {...rise(0.06)}>
-        <p className="t-h4">Upload a valid ID</p>
-        <div className="ll-ids" role="radiogroup">
-          {ID_TYPES.map((t) => (
-            <RadioCard
-              key={t}
-              label={t}
-              selected={idType === t}
-              onSelect={() => {
-                setIdType(t);
-                if (t !== ll.idType) update((s) => ({ ...s, landlord: { ...s.landlord, idType: t, idFront: false, idBack: false } }));
-                setTimeout(() => setScan('front'), 180);
-              }}
-            >
-              <AnimatePresence>
-                {idType === t && captured && (
-                  <motion.span className="ll-ids__done" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}>
-                    ✓ Front and back captured · verifying in under a minute
-                  </motion.span>
-                )}
-              </AnimatePresence>
-            </RadioCard>
-          ))}
-        </div>
-        <p className="ll-privacy">
-          Your info is handled according to our <u>Privacy Policy</u>. Learn more about identity verification.
-        </p>
-      </motion.div>
-      <IdScanModal
-        side={scan}
-        idType={idType}
-        onClose={() => setScan(null)}
-        onCaptured={(side) => {
-          update((s) => ({ ...s, landlord: { ...s.landlord, idType, idFront: side === 'front' ? true : s.landlord.idFront, idBack: side === 'back' ? true : s.landlord.idBack } }));
-        }}
-        onNext={(side) => {
-          if (side === 'front') return setScan('back');
-          setScan(null);
-          toast('ID captured · ready to submit');
-        }}
-      />
-    </LandlordFrame>
-  );
-}
-
-export function IdScanBack() {
-  return <LandlordVerify autoScan />;
-}
-
-type ScanSide = 'front' | 'back';
-
-/** Faint outline of the card, so people know which side to line up. */
-function IdGuide({ side }: { side: ScanSide }) {
-  return (
-    <svg className="idscan__guide" viewBox="0 0 312 188" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden>
-      {side === 'front' ? (
-        <>
-          <circle cx="76" cy="72" r="24" />
-          <path d="M32 142c4-24 22-36 44-36s40 12 44 36" />
-          <path d="M158 58h118M158 86h82M158 114h100M158 142h56" />
-        </>
-      ) : (
-        <>
-          <path d="M32 40h248M32 66h150" />
-          <path d="M36 104v46M50 104v46M58 104v46M74 104v46M86 104v46M94 104v46M110 104v46M124 104v46M132 104v46M148 104v46M160 104v46M176 104v46M184 104v46M200 104v46M214 104v46M222 104v46M238 104v46M250 104v46M264 104v46M276 104v46" />
-        </>
-      )}
-    </svg>
-  );
-}
-
-/** `Landlord / ID Scan — Front/Back`: full-screen camera. Slides up over the step, leaves the same way. */
-function IdScanModal({ side, idType, onClose, onCaptured, onNext }: { side: null | ScanSide; idType: string; onClose: () => void; onCaptured: (s: ScanSide) => void; onNext: (s: ScanSide) => void }) {
-  return (
-    <Portal>
-      <AnimatePresence>{side && <IdScanCamera key="scan" side={side} idType={idType} onClose={onClose} onCaptured={onCaptured} onNext={onNext} />}</AnimatePresence>
-    </Portal>
-  );
-}
-
-function IdScanCamera({ side, idType, onClose, onCaptured, onNext }: { side: ScanSide; idType: string; onClose: () => void; onCaptured: (s: ScanSide) => void; onNext: (s: ScanSide) => void }) {
-  const reduced = useReducedMotion();
-  const present = useIsPresent();
-  // Tied to its side, so moving on to the back starts idle in the same render.
-  const [run, setRun] = useState<{ side: ScanSide; phase: 'scanning' | 'done' } | null>(null);
-  const phase = run?.side === side ? run.phase : 'idle';
-  const timers = useRef<number[]>([]);
-  const closeRef = useRef<HTMLButtonElement>(null);
-  const clearTimers = () => {
-    timers.current.forEach(clearTimeout);
-    timers.current = [];
-  };
-  useEffect(() => {
-    closeRef.current?.focus({ preventScroll: true });
-    return clearTimers;
-  }, []);
-  // The camera stays mounted while it slides away, so a pending step must be dropped on close.
-  const close = () => {
-    clearTimers();
-    setRun(null);
-    onClose();
-  };
-  const start = () => {
-    if (phase !== 'idle' || !present) return;
-    setRun({ side, phase: 'scanning' });
-    timers.current = [
-      window.setTimeout(() => {
-        setRun({ side, phase: 'done' });
-        onCaptured(side);
-      }, 1600),
-      window.setTimeout(() => onNext(side), 2700),
-    ];
-  };
-  const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    if (e.key === 'Escape') return close();
-    if (e.key !== 'Tab') return;
-    // Keep focus inside the camera while it covers the step.
-    const buttons = [...e.currentTarget.querySelectorAll('button')];
-    const edge = e.shiftKey ? buttons[0] : buttons[buttons.length - 1];
-    if (document.activeElement !== edge) return;
-    e.preventDefault();
-    (e.shiftKey ? buttons[buttons.length - 1] : buttons[0]).focus();
-  };
-  const title = phase === 'done' ? (side === 'front' ? 'Got it. Now flip it over' : 'All done') : phase === 'scanning' ? 'Hold still…' : `Scan the ${side} of your ${idType.replace(/^D/, 'd')}`;
-  const hint =
-    phase === 'done'
-      ? side === 'front'
-        ? 'We need the back of your ID too.'
-        : 'Both sides are captured.'
-      : side === 'front'
-        ? 'Position your document, picture side up, inside the frame.'
-        : 'Position the back of your document inside the frame.';
-  return (
-    <motion.div
-      className="idscan"
-      role="dialog"
-      aria-modal
-      aria-label="ID verification"
-      onKeyDown={onKeyDown}
-      initial={reduced ? { opacity: 0 } : { y: '100%' }}
-      animate={reduced ? { opacity: 1 } : { y: 0 }}
-      exit={reduced ? { opacity: 0 } : { y: '100%' }}
-      transition={{ duration: DUR.push, ease: EASE }}
-    >
-      <StatusBar tone="light" />
-      <div className="idscan__head">
-        <motion.button ref={closeRef} type="button" className="idscan__close" onClick={close} whileTap={{ scale: 0.9 }} aria-label="Close">
-          <X size={22} />
-        </motion.button>
-        <p className="t-h4">ID verification</p>
-      </div>
-      <div className="idscan__steps" aria-hidden>
-        {(['front', 'back'] as const).map((s) => {
-          const done = s === 'front' ? side === 'back' || phase === 'done' : side === 'back' && phase === 'done';
-          return (
-            <span key={s} className={`${s === side ? 'is-current' : ''} ${done ? 'is-done' : ''}`}>
-              <i>{done ? <Check size={12} strokeWidth={3} /> : s === 'front' ? 1 : 2}</i>
-              {s === 'front' ? 'Front' : 'Back'}
-            </span>
-          );
-        })}
-      </div>
-      <div className={`viewfinder is-${phase}`}>
-        {['tl', 'tr', 'bl', 'br'].map((c) => (
-          <span key={c} className={`viewfinder__corner viewfinder__corner--${c}`} />
-        ))}
-        <AnimatePresence mode="wait" initial={false}>
-          {phase === 'idle' ? (
-            <motion.div key={`guide-${side}`} className="viewfinder__slot" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
-              <IdGuide side={side} />
-            </motion.div>
-          ) : (
-            <motion.div key={`id-${side}`} className="viewfinder__slot" initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} exit={reduced ? { opacity: 0 } : { opacity: 0, rotateY: 90 }} transition={{ duration: 0.3, ease: EASE }}>
-              <div className={`mock-id mock-id--${side}`}>
-                {side === 'front' ? (
-                  <>
-                    <span className="mock-id__photo" />
-                    <span className="mock-id__lines">
-                      <i />
-                      <i />
-                      <i />
-                    </span>
-                  </>
-                ) : (
-                  <span className="mock-id__barcode" />
-                )}
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-        {phase === 'scanning' && !reduced && <motion.span className="viewfinder__laser" initial={{ y: 0 }} animate={{ y: [0, 200, 0] }} transition={{ duration: 1.5, ease: 'easeInOut' }} />}
-        <AnimatePresence>
-          {phase === 'done' && (
-            <motion.span key="ok" className="viewfinder__ok" initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ opacity: 0 }} transition={{ type: 'spring', duration: 0.4, bounce: 0.25 }}>
-              <Check size={22} strokeWidth={3} />
-            </motion.span>
-          )}
-        </AnimatePresence>
-      </div>
-      <div className="idscan__copy" aria-live="polite">
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.div key={title} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>
-            <p className="t-h4">{title}</p>
-            <p className="idscan__hint">{hint}</p>
-          </motion.div>
-        </AnimatePresence>
-      </div>
-      <div className="idscan__controls">
-        <motion.button type="button" className="idscan__upload" onClick={start} aria-disabled={phase !== 'idle'} whileTap={{ scale: 0.95 }}>
-          <span>
-            <ImageIcon size={22} />
-          </span>
-          Upload an image
-        </motion.button>
-        <motion.button type="button" className="idscan__shutter" onClick={start} aria-disabled={phase !== 'idle'} whileTap={{ scale: 0.92 }} aria-label="Scan ID" />
-      </div>
-      <HomeIndicator tone="offwhite" />
-    </motion.div>
-  );
-}
+export const LandlordVerify = () => <VerifyIdentity role="landlord" />;
+export const IdScanBack = () => <VerifyIdentity role="landlord" autoScan />;
 
 export function LandlordNotifications() {
   return <NotificationsStep next="trustedTenants" role="landlord" />;
@@ -527,7 +255,7 @@ export function LandlordDashboard() {
   };
 
   return (
-    <Screen footer={<LandlordBottomNav active={tab} onPick={goTab} />}>
+    <Screen title="Landlord dashboard" footer={<LandlordBottomNav active={tab} onPick={goTab} />}>
       <div className="scroll dash ldash" ref={scrollRef}>
         <div className="dash__head">
           <div className="ldash__search-row">
@@ -582,7 +310,7 @@ export function LandlordDashboard() {
                   role="button"
                   tabIndex={0}
                   onClick={() => open(l)}
-                  onKeyDown={(e) => e.key === 'Enter' && e.target === e.currentTarget && open(l)}
+                  onKeyDown={onActivate(() => open(l))}
                 >
                   <div className="lcard__image">
                     <img src={l.id === 'cozy-loft' ? '/figma/landlord-card-cozy-loft.webp' : l.image} alt="" loading="lazy" />
@@ -769,7 +497,7 @@ export function LandlordListings() {
         <div className="llist">
           <AnimatePresence mode="popLayout" initial={false}>
             {showDraft && (
-              <motion.div layout key="draft" className="llist__card" role="button" tabIndex={0} onClick={() => nav.push('addListing1')} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95 }} transition={{ duration: 0.4, ease: spring }} whileTap={{ scale: 0.98 }}>
+              <motion.div layout key="draft" className="llist__card" role="button" tabIndex={0} onClick={() => nav.push('addListing1')} onKeyDown={onActivate(() => nav.push('addListing1'))} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95 }} transition={{ duration: 0.4, ease: spring }} whileTap={{ scale: 0.98 }}>
                 <div className="llist__img">
                   <img src={d.photos[0] ?? '/figma/listing-hero.webp'} alt="" style={{ filter: 'grayscale(0.4)' }} />
                   <span className="verified-glass">
@@ -812,7 +540,7 @@ export function LandlordListings() {
                   transition={{ duration: 0.4, ease: spring, delay: i * 0.05 }}
                   whileTap={{ scale: 0.98 }}
                   onClick={() => open(l)}
-                  onKeyDown={(e) => e.key === 'Enter' && e.target === e.currentTarget && open(l)}
+                  onKeyDown={onActivate(() => open(l))}
                 >
                   <div className="llist__img">
                     <img src={l.id === 'cozy-loft' ? '/figma/listing-hero.webp' : l.image} alt="" loading="lazy" />
@@ -990,7 +718,7 @@ export function ReviewApplicant() {
             <ArrowLeft size={26} strokeWidth={2} color="#1e1e1e" />
           </motion.button>
           <div className="rvf-head__text">
-            <p className="t-h3">Review applicant</p>
+            <h1 className="t-h3">Review applicant</h1>
             <p className="t-b3 c-grey">{l.title}</p>
           </div>
         </div>
@@ -1063,12 +791,12 @@ export function ReviewApplicant() {
           <Section title="Tenancy details">
             <Row k="Move-in date" v={isJuan ? app.moveIn.replace('September', 'Sept') : 'Oct 1, 2026'} />
             <Row k="Occupants" v={isJuan ? app.about.occupants : '2 adults'} />
-            <Row k="Lease length" v="12 months" />
+            <Row k="Lease length" v={termsFor(l).minLease} />
           </Section>
 
           <Section title="Documents">
             {[
-              { t: "Driver's license", s: 'Verified Aug 5', icon: <Truck size={16} strokeWidth={2} color="#1e1e1e" /> },
+              { t: isJuan ? state.tenant.idType : "Driver's license", s: 'Verified Aug 5', icon: <Truck size={16} strokeWidth={2} color="#1e1e1e" /> },
               { t: 'Payslip (3 months)', s: 'Uploaded Aug 5', icon: <FileText size={16} strokeWidth={2} color="#1e1e1e" /> },
             ].map((d) => (
               <div key={d.t} className="rvf-doc-wrap">
@@ -1132,7 +860,7 @@ export function ReviewApplicant() {
           nav.push('landlordApproved', { transition: 'smart', params: { id: a.id } });
         }}
       />
-      <Overlay open={profile} onClose={() => setProfile(false)}>
+      <Overlay open={profile} label="Why this score" onClose={() => setProfile(false)}>
         <div className="score-sheet">
           <p className="t-h2">Why this score</p>
           <p className="t-b2 c-grey">The same breakdown {first} sees. It informs your decision; it doesn’t make it.</p>
@@ -1144,29 +872,34 @@ export function ReviewApplicant() {
   );
 }
 
-function ConfirmDialog({ open, title, body, confirmLabel, danger, onCancel, onConfirm }: { open: boolean; title: string; body: string; confirmLabel: string; danger?: boolean; onCancel: () => void; onConfirm: () => void }) {
+type ConfirmProps = { title: string; body: string; confirmLabel: string; danger?: boolean; onCancel: () => void; onConfirm: () => void };
+
+function ConfirmDialog({ open, ...confirm }: ConfirmProps & { open: boolean }) {
   return (
     <Portal>
-      <AnimatePresence>
-        {open && (
-          <div className="sys-alert" role="alertdialog">
-            <motion.div className="sys-alert__scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onCancel} />
-            <motion.div className="confirm" initial={{ opacity: 0, scale: 0.92, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95 }} transition={{ type: 'spring', stiffness: 400, damping: 30 }}>
-              <p className="t-h3">{title}</p>
-              <p className="t-b2 c-grey">{body}</p>
-              <div className="confirm__row">
-                <Button variant="secondary" size="md" onClick={onCancel}>
-                  Cancel
-                </Button>
-                <Button size="md" className={danger ? 'btn--back' : ''} onClick={onConfirm}>
-                  {confirmLabel}
-                </Button>
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
+      <AnimatePresence>{open && <ConfirmBox {...confirm} />}</AnimatePresence>
     </Portal>
+  );
+}
+
+function ConfirmBox({ title, body, confirmLabel, danger, onCancel, onConfirm }: ConfirmProps) {
+  const dialog = useDialog(onCancel);
+  return (
+    <div className="sys-alert" role="alertdialog" aria-modal aria-label={title} {...dialog}>
+      <motion.div className="sys-alert__scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onCancel} />
+      <motion.div className="confirm" initial={{ opacity: 0, scale: 0.92, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95 }} transition={{ type: 'spring', stiffness: 400, damping: 30 }}>
+        <p className="t-h3">{title}</p>
+        <p className="t-b2 c-grey">{body}</p>
+        <div className="confirm__row">
+          <Button variant="secondary" size="md" onClick={onCancel}>
+            Cancel
+          </Button>
+          <Button size="md" className={danger ? 'btn--back' : ''} onClick={onConfirm}>
+            {confirmLabel}
+          </Button>
+        </div>
+      </motion.div>
+    </div>
   );
 }
 

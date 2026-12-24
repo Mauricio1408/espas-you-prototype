@@ -4,10 +4,11 @@ import { Screen } from '../../components/Chrome';
 import { Button, PhoneField, ProgressBar, TextAction, TitleBlock } from '../../components/Controls';
 import { toast } from '../../components/Feed';
 import { SuccessBadge } from '../../components/Success';
+import { Timeline } from '../../components/Timeline';
 import { DateField, Dropdown } from '../../components/Inputs';
 import { listingById, peso, ratingLabel } from '../../data/mock';
 import { useNav, useParams } from '../../nav/Navigator';
-import { isVerified, submitApplicationIn, useStore } from '../../state/store';
+import { isTenantVerified, isVerified, submitApplicationIn, useStore } from '../../state/store';
 import type { ScreenId } from '../registry';
 import './apply.css';
 
@@ -273,14 +274,15 @@ export function Apply2() {
 /* 3 / 4 — Upload documents (simulated upload with progress)           */
 /* ------------------------------------------------------------------ */
 
-function DocRow({ title, sub, done, optional, onUpload, onReplace }: { title: string; sub: string; done: boolean; optional?: boolean; onUpload: () => void; onReplace: () => void }) {
+/** `Upload Row`. `open` sends the tap elsewhere (the ID step) instead of uploading here; a done row without `onReplace` is settled. */
+function DocRow({ title, sub, done, optional, open, onUpload, onReplace }: { title: string; sub: string; done: boolean; optional?: boolean; open?: () => void; onUpload?: () => void; onReplace?: () => void }) {
   const [progress, setProgress] = useState<number | null>(null);
   useEffect(() => {
     if (progress === null) return;
     if (progress >= 100) {
       const t = setTimeout(() => {
         setProgress(null);
-        onUpload();
+        onUpload?.();
       }, 200);
       return () => clearTimeout(t);
     }
@@ -293,7 +295,8 @@ function DocRow({ title, sub, done, optional, onUpload, onReplace }: { title: st
       type="button"
       layout
       className={`doc ${done ? 'is-done' : ''} ${progress !== null ? 'is-uploading' : ''}`}
-      onClick={() => (done ? onReplace() : progress === null && setProgress(0))}
+      disabled={done && !onReplace}
+      onClick={() => (done ? onReplace?.() : open ? open() : progress === null && setProgress(0))}
       whileTap={{ scale: 0.98 }}
     >
       <span className="doc__icon">
@@ -336,7 +339,7 @@ function DocRow({ title, sub, done, optional, onUpload, onReplace }: { title: st
               ))}
         </span>
       </span>
-      {done && <span className="doc__replace">Replace</span>}
+      {done && onReplace && <span className="doc__replace">Replace</span>}
     </motion.button>
   );
 }
@@ -347,8 +350,9 @@ export function Apply3() {
   const docs = state.application.docs;
   const [cert, setCert] = useState(false);
   const [tried, setTried] = useState(false);
-  const ready = docs.id && docs.payslip;
-  const setDoc = (k: 'id' | 'payslip', v: boolean) => update((s) => ({ ...s, application: { ...s.application, docs: { ...s.application.docs, [k]: v } } }));
+  const verified = isTenantVerified(state);
+  const ready = docs.payslip;
+  const setDoc = (k: 'payslip', v: boolean) => update((s) => ({ ...s, application: { ...s.application, docs: { ...s.application.docs, [k]: v } } }));
 
   return (
     <ApplyFrame step={3}>
@@ -356,7 +360,7 @@ export function Apply3() {
         <TitleBlock subtitle="3 / 4" title="Upload documents" description="Upload documents for this application." />
       </motion.div>
       <motion.div className="apply__docs" {...rise(0.06)}>
-        <DocRow title="Valid government ID" sub="Driver's license • Uploaded Aug 2" done={docs.id} onUpload={() => setDoc('id', true)} onReplace={() => setDoc('id', false)} />
+        <DocRow title="Valid government ID" sub={verified ? `${state.tenant.idType} • Verified in your profile` : 'Verify it now • Needed before you send'} done={verified} open={() => nav.push('tenantVerify', { params: { gate: 'send' } })} />
         <DocRow title="Proof of income" sub={docs.payslip ? 'Payslip (3 months) • Uploaded just now' : 'Payslip or bank statement • Last 3 months'} done={docs.payslip} onUpload={() => { setDoc('payslip', true); toast('Payslip uploaded'); }} onReplace={() => setDoc('payslip', false)} />
         <DocRow title="Employment certificate" sub={cert ? 'Certificate • Uploaded just now' : 'Supports the landlord’s review • Last 3 months'} done={cert} optional onUpload={() => setCert(true)} onReplace={() => setCert(false)} />
         <div className="income-card is-good income-card--small">
@@ -368,8 +372,8 @@ export function Apply3() {
       </motion.div>
       <AnimatePresence>
         {tried && !ready && (
-          <motion.p className="apply__nudge t-b2-medium c-grey" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-            Upload your ID and proof of income to continue
+          <motion.p role="alert" className="apply__nudge t-b2-medium c-grey" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+            Upload your proof of income to continue
           </motion.p>
         )}
       </AnimatePresence>
@@ -405,16 +409,17 @@ export function Apply4() {
   const nav = useNav<ScreenId>();
   const { state, update } = useStore();
   const app = state.application;
-  const [moveIn, setMoveIn] = useState<string | null>(app.moveIn);
-  const [message, setMessage] = useState(app.message);
-  const [consent, setConsent] = useState(false);
+  const { moveIn, message, consent = false } = app;
+  // Kept in the store, so editing a step or verifying an ID comes back to the same review.
+  const patch = (p: Partial<typeof app>) => update((s) => ({ ...s, application: { ...s.application, ...p } }));
+  const verified = isTenantVerified(state);
   const [busy, setBusy] = useState(false);
   const host = listingById(app.listingId).landlord.name.split(' ')[0];
 
   const submit = () => {
     setBusy(true);
     setTimeout(() => {
-      update((s) => submitApplicationIn(s, { moveIn: moveIn ?? s.application.moveIn, message }));
+      update((s) => submitApplicationIn(s));
       nav.push('apply5', { transition: 'smart' });
     }, 900);
   };
@@ -447,21 +452,21 @@ export function Apply4() {
           title="Documents"
           onEdit={nav.back}
           rows={[
-            ['Valid ID', app.docs.id ? 'Uploaded' : 'Missing'],
+            ['Valid ID', verified ? 'Verified' : 'Not verified yet'],
             ['Proof of income', app.docs.payslip ? 'Uploaded' : 'Missing'],
             ['Employment cert.', 'Not added'],
           ]}
         />
-        <DateField label="Preferred move-in date" value={moveIn} onChange={setMoveIn} />
+        <DateField label="Preferred move-in date" value={moveIn} onChange={(v) => patch({ moveIn: v })} />
         <label className="afield tappable">
           <span className="afield__label">
             <span className="t-b1 c-grey">Message to landlord (optional)</span>
           </span>
-          <textarea className="amessage" value={message} maxLength={300} rows={4} onChange={(e) => setMessage(e.target.value)} />
+          <textarea className="amessage" value={message} maxLength={300} rows={4} onChange={(e) => patch({ message: e.target.value })} />
         </label>
         <label className="consent tappable">
           <motion.span className={`consent__box ${consent ? 'is-on' : ''}`} animate={{ scale: consent ? [1, 1.15, 1] : 1 }} transition={{ duration: 0.25 }}>
-            <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
+            <input type="checkbox" checked={consent} onChange={(e) => patch({ consent: e.target.checked })} />
             {consent && (
               <svg viewBox="0 0 14 14" width="14" height="14" aria-hidden>
                 <motion.path d="M2.5 7.3 5.6 10.2 11.5 3.8" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.2 }} />
@@ -471,7 +476,7 @@ export function Apply4() {
           <span className="consent__text">I confirm this information is true and consent to Espas.you sharing it with this landlord.</span>
         </label>
       </motion.div>
-      <StepButtons next="Submit application" onNext={submit} disabled={!consent} busy={busy} />
+      {verified ? <StepButtons next="Submit application" onNext={submit} disabled={!consent} busy={busy} /> : <StepButtons next="Verify ID to send" onNext={() => nav.push('tenantVerify', { params: { gate: 'send' } })} />}
     </ApplyFrame>
   );
 }
@@ -498,25 +503,8 @@ export function Apply5() {
           <h1 className="t-title-3">Application sent!</h1>
           <p className="t-h4-regular c-grey sent__sub">Track your application or message {l.landlord.name.split(' ').slice(0, 2).join(' ')}.</p>
         </motion.div>
-        <motion.div className="timeline" {...rise(0.45)}>
-          {steps.map((s, i) => (
-            <div key={s.title} className={`timeline__row is-${s.state}`}>
-              <span className="timeline__dot">
-                {s.state === 'done' && (
-                  <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden>
-                    <path d="M2 6.3 4.9 9 10 3.2" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                )}
-              </span>
-              {i < steps.length - 1 && (
-                <motion.span className="timeline__line" initial={{ scaleY: 0 }} animate={{ scaleY: 1 }} transition={{ delay: 0.8 + i * 0.3, duration: 0.4 }} />
-              )}
-              <div className="timeline__text">
-                <p className="t-b1-semibold">{s.title}</p>
-                <p className="timeline__sub">{s.sub}</p>
-              </div>
-            </div>
-          ))}
+        <motion.div {...rise(0.45)}>
+          <Timeline steps={steps} />
         </motion.div>
         <motion.div className="sent__buttons" {...rise(0.55)}>
           <Button onClick={() => nav.push('applicationStatus')}>Track application</Button>

@@ -3,12 +3,13 @@ import { useState } from 'react';
 import { MapPin } from 'react-feather';
 import { Screen } from '../../components/Chrome';
 import { IconLabel } from '../../components/Icon3D';
-import { BackButton, Button, CommentField, TextAction } from '../../components/Controls';
+import { BackButton, Button, CommentField, RovingGroup, TextAction } from '../../components/Controls';
 import { toast } from '../../components/Feed';
+import { stayDates } from '../../data/lease';
 import { costsFor, listingById, peso, ratingsFor, type Listing } from '../../data/mock';
 import { juanLedger, MIN_PAYMENTS, scoreHistory, type ScoreResult } from '../../data/score';
 import { useNav, useParams } from '../../nav/Navigator';
-import { useStore, useTenantScore } from '../../state/store';
+import { applicationFor, useStore, useTenantScore } from '../../state/store';
 import { Header } from '../inbox/Inbox';
 import '../inbox/inbox.css';
 import type { ScreenId } from '../registry';
@@ -274,20 +275,20 @@ export function ScoreDetails() {
 }
 
 /* ------------------------------------------------------------------ */
-/* Rate your stay (tenant, after the lease)                            */
+/* Rate your stay (tenant, once the lease has ended)                   */
 /* ------------------------------------------------------------------ */
 
 const PROPERTY_Q = ['Matched the listing', 'Condition', 'Cleanliness'];
 const HOST_Q = ['Responsiveness', 'Repairs', 'Fairness'];
 
 /** `Trust / Double-blind Banner` */
-function BlindBanner({ sent, host }: { sent: boolean; host: string }) {
+function BlindBanner({ sent, host, reveal }: { sent: boolean; host: string; reveal: string }) {
   return (
     <div className={`blind ${sent ? 'blind--sent' : ''}`} role="status">
       <b>{sent ? `✓ Sent. Waiting on ${host}` : <IconLabel text="🔒 Both reviews unlock together" />}</b>
       <p>
         {sent
-          ? 'Both reviews go public when they rate you, or on Sept 27, whichever comes first.'
+          ? `Both reviews go public when they rate you, or on ${reveal}, whichever comes first.`
           : 'Your host can’t see your rating until they rate you too, or 14 days pass. No revenge reviews.'}
       </p>
     </div>
@@ -316,13 +317,13 @@ function Stars({ value, onChange, label, locked }: { value: number; onChange: (n
       </div>
     );
   return (
-    <div className="stars" role="radiogroup" aria-label={label}>
+    <RovingGroup label={label} className="stars">
       {[1, 2, 3, 4, 5].map((n) => (
         <motion.button key={n} type="button" role="radio" aria-checked={value === n} aria-label={`${n} star${n > 1 ? 's' : ''}`} className={n <= value ? 'is-on' : ''} whileTap={{ scale: 0.8 }} onClick={() => onChange(n)}>
           ★
         </motion.button>
       ))}
-    </div>
+    </RovingGroup>
   );
 }
 
@@ -332,6 +333,7 @@ export function RateStay() {
   const { id } = useParams<{ id: string }>();
   const l = listingById(id ?? state.application.listingId);
   const host = l.landlord.name.split(' ')[0];
+  const { reveal } = stayDates((applicationFor(state, l.id) ?? state.application).moveIn, l);
   const { property, host: hostR, submitted, comment = '' } = state.review;
   const set = (group: 'property' | 'host', k: string, v: number) => update((s) => ({ ...s, review: { ...s.review, [group]: { ...s.review[group], [k]: v } } }));
   const done = PROPERTY_Q.every((q) => property[q]) && HOST_Q.every((q) => hostR[q]);
@@ -343,7 +345,7 @@ export function RateStay() {
           <BackButton onClick={nav.back} />
         </div>
         <Header title="Rate your stay" sub={l.title} />
-        <BlindBanner sent={submitted} host={host} />
+        <BlindBanner sent={submitted} host={host} reveal={reveal} />
 
         <div className="rate-card">
           <p className="rate-card__head">The place</p>
@@ -367,7 +369,7 @@ export function RateStay() {
         <div className="trust__cta">
           {submitted ? (
             <>
-              <Button onClick={nav.back}>Back to my stays</Button>
+              <Button onClick={nav.back}>Back to my stay</Button>
               <TextAction onClick={() => update((s) => ({ ...s, review: { property: {}, host: {}, submitted: false } }))}>Reset demo review</TextAction>
             </>
           ) : (

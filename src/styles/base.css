@@ -49,6 +49,21 @@ h4 {
   margin: 0;
 }
 
+/* Read aloud, not drawn */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Screen titles take focus on navigation so screen readers start there; they are not controls. */
+[tabindex='-1']:is(h1, .layer-root):focus {
+  outline: none;
+}
+
 :focus-visible {
   outline: 2px solid var(--surface-primary);
   outline-offset: 2px;
@@ -237,7 +252,7 @@ h4 {
   font: 600 12px/normal var(--font-body);
 }
 .t-s1 {
-  font: 500 10px/normal var(--font-body);
+  font: 500 12px/normal var(--font-body);
 }
 
 /* Figma's Headings H-1 SemiBold…H-4, Body B-1…B-3 and Subtext S1 styles trim the text box

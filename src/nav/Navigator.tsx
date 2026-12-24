@@ -1,4 +1,4 @@
-import { AnimatePresence, LayoutGroup, motion, PresenceContext, type Transition as MotionTransition, type Variants } from 'motion/react';
+import { AnimatePresence, LayoutGroup, motion, PresenceContext, useIsPresent, type Transition as MotionTransition, type Variants } from 'motion/react';
 import { createPortal } from 'react-dom';
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { DUR, EASE } from '../lib/motion';
@@ -51,10 +51,22 @@ export function Portal({ children }: { children: ReactNode }) {
  * not register with the navigator's AnimatePresence, or a single unfinished
  * inner exit would keep the outgoing screen (and every later one) mounted.
  */
-function LayerRoot({ children }: { children: ReactNode }) {
+function LayerRoot({ children, focus }: { children: ReactNode; focus: boolean }) {
   const [el, setEl] = useState<HTMLElement | null>(null);
+  // The outgoing screen is only decoration while it animates away.
+  const present = useIsPresent();
+  // A new screen starts reading from its title. Anything outside the device keeps the focus it has.
+  useEffect(() => {
+    if (!el || !focus) return;
+    const active = document.activeElement;
+    const inDevice = !active || active === document.body || active.closest('.nav-viewport');
+    if (!inDevice || el.contains(active)) return;
+    const target = el.querySelector<HTMLElement>('h1') ?? el;
+    target.setAttribute('tabindex', '-1');
+    target.focus({ preventScroll: true });
+  }, [el, focus]);
   return (
-    <div className="layer-root" ref={setEl}>
+    <div className="layer-root" ref={setEl} inert={!present}>
       <PresenceContext.Provider value={null}>
         <LayerContext.Provider value={el}>{children}</LayerContext.Provider>
       </PresenceContext.Provider>
@@ -185,6 +197,8 @@ export function Navigator<S extends string>({ initial, render, onChange, apiRef 
     [commit],
   );
 
+  // Keys only grow, so anything past the opening stack is a real navigation.
+  const [firstKey] = useState(() => state.stack[state.stack.length - 1].key);
   const current = state.stack[state.stack.length - 1];
   const api = useMemo<NavApi<S>>(
     () => ({ stack: state.stack, current, push, replace, back, reset, canGoBack: state.stack.length > 1 }),
@@ -211,7 +225,7 @@ export function Navigator<S extends string>({ initial, render, onChange, apiRef 
               data-screen={current.screen}
             >
               <EntryContext.Provider value={current as Entry}>
-                <LayerRoot>{render(current.screen)}</LayerRoot>
+                <LayerRoot focus={current.key > firstKey}>{render(current.screen)}</LayerRoot>
               </EntryContext.Provider>
               <motion.div className="nav-shade" custom={state.custom} variants={shade} aria-hidden />
             </motion.div>

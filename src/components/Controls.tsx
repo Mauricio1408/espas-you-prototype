@@ -1,5 +1,5 @@
 import { AnimatePresence, motion, type HTMLMotionProps } from 'motion/react';
-import { useId, useState, type InputHTMLAttributes, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type InputHTMLAttributes, type KeyboardEvent, type ReactNode } from 'react';
 
 const press = { scale: 0.97 };
 const pressTransition = { type: 'spring', stiffness: 600, damping: 30 } as const;
@@ -71,14 +71,16 @@ export function TextField({ label, trailing, error, tone = 'white', className = 
   return (
     <div className={`field-wrap ${className}`}>
       <label htmlFor={id} className={`field field--${tone} ${filled ? 'is-filled' : ''} ${error ? 'is-error' : ''}`}>
-        <span className="field__label">{label}</span>
-        <input id={id} className="field__input" value={value} aria-invalid={!!error} {...rest} />
+        <span id={`${id}-label`} className="field__label">{label}</span>
+        <input id={id} className="field__input" value={value} aria-labelledby={`${id}-label`} aria-describedby={error ? `${id}-error` : undefined} aria-invalid={!!error} {...rest} />
         {trailing}
       </label>
       <AnimatePresence initial={false}>
         {error && (
           <motion.p
+            id={`${id}-error`}
             className="field__error"
+            role="alert"
             initial={{ opacity: 0, height: 0, y: -4 }}
             animate={{ opacity: 1, height: 'auto', y: 0 }}
             exit={{ opacity: 0, height: 0, y: -4 }}
@@ -129,6 +131,35 @@ export function PasswordField(props: Omit<FieldProps, 'type' | 'trailing'>) {
   );
 }
 
+/**
+ * Arrow keys for a set of radios or tabs: one Tab stop, then ←/→/↑/↓ (Home/End) move inside.
+ * `follow` selects as you move, the usual pattern; turn it off where selecting opens something.
+ */
+export function RovingGroup({ role = 'radiogroup', label, className, follow = true, children, ...rest }: { role?: 'radiogroup' | 'tablist'; label: string; className?: string; follow?: boolean; children: ReactNode; [data: `data-${string}`]: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const items = () => [...(ref.current?.querySelectorAll<HTMLElement>(role === 'tablist' ? '[role=tab]' : '[role=radio]') ?? [])];
+  useEffect(() => {
+    const all = items();
+    const on = all.find((x) => x.ariaChecked === 'true' || x.ariaSelected === 'true') ?? all[0];
+    all.forEach((x) => (x.tabIndex = x === on ? 0 : -1));
+  });
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    const all = items();
+    const at = all.indexOf(document.activeElement as HTMLElement);
+    const step = ({ ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 } as Record<string, number>)[e.key];
+    const to = e.key === 'Home' ? 0 : e.key === 'End' ? all.length - 1 : step && at >= 0 ? (at + step + all.length) % all.length : -1;
+    if (to < 0) return;
+    e.preventDefault();
+    all[to].focus();
+    if (follow) all[to].click();
+  };
+  return (
+    <div ref={ref} role={role} aria-label={label} className={className} onKeyDown={onKeyDown} {...rest}>
+      {children}
+    </div>
+  );
+}
+
 /** Radio circle, 24px — white fill + 0.86px Neutral/300 ring, filled with Red/300 when on. */
 export function RadioDot({ on }: { on: boolean }) {
   return (
@@ -171,9 +202,12 @@ export function RadioCard({ label, selected, onSelect, children }: { label: Reac
  * Figma draws each segment as an 8px round-capped line (onboarding 57.6 long, gap 24; Apply 79.5, gap 24).
  * The caps add 4px at each end, so the visible pill is length + 8 and the visible gap is gap − 8.
  */
-export function ProgressBar({ step, total = 5, segWidth = 65.6, gap = 16 }: { step: number; total?: number; segWidth?: number; gap?: number }) {
+/** Onboarding row width: five 65.6 segments with 16 between them. Other step counts share it out. */
+const ROW = 392;
+
+export function ProgressBar({ step, total = 5, gap = 16, segWidth = (ROW - (total - 1) * gap) / total }: { step: number; total?: number; segWidth?: number; gap?: number }) {
   return (
-    <div className="progress" style={{ gap }} role="progressbar" aria-valuemin={1} aria-valuemax={total} aria-valuenow={step}>
+    <div className="progress" style={{ gap }} role="progressbar" aria-label={`Step ${step} of ${total}`} aria-valuemin={1} aria-valuemax={total} aria-valuenow={step}>
       {Array.from({ length: total }, (_, i) => (
         <span key={i} className="progress__seg" style={{ width: segWidth }}>
           <motion.span
@@ -257,7 +291,7 @@ export function PhoneField({ label = 'Contact number', value, onChange, error }:
       </span>
       <AnimatePresence>
         {error && (
-          <motion.span className="field__error" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}>
+          <motion.span className="field__error" role="alert" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}>
             {error}
           </motion.span>
         )}

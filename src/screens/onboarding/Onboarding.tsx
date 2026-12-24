@@ -3,13 +3,13 @@ import { useState, type ReactNode } from 'react';
 import { Screen, type Indicator } from '../../components/Chrome';
 import { HouseCarousel } from '../../components/HouseCarousel';
 import { Icon3D, IconLabel } from '../../components/Icon3D';
-import { BackLink, Button, PrimaryWithSkip, ProgressBar, RadioCard, TitleBlock } from '../../components/Controls';
+import { BackLink, Button, PrimaryWithSkip, ProgressBar, RadioCard, RovingGroup, TitleBlock } from '../../components/Controls';
 import { DateField, Dropdown, RangeSlider, SystemAlert } from '../../components/Inputs';
 import { ScoreAura } from '../../components/ScoreAura';
 import { applicants, juan, landlords, listings, preferenceTags, type Landlord } from '../../data/mock';
 import { TrustStack, type TrustCard } from '../../components/TrustStack';
 import { useNav, useParams } from '../../nav/Navigator';
-import { isVerified, useStore, useTenantScore, type Role } from '../../state/store';
+import { isTenantVerified, isVerified, useStore, useTenantScore, type Role } from '../../state/store';
 import type { ScoreResult } from '../../data/score';
 import type { ScreenId } from '../registry';
 import './onboarding.css';
@@ -30,7 +30,10 @@ export const rise = (delay = 0) => ({
 /** Figma moves the Back arrow per frame; `backAt` is the arrow's top-left in frame coordinates. */
 const backStyle = ([x, y]: [number, number]) => ({ left: x - 8, top: y - 8 - 60 });
 
-export function StepFrame({ step, children, cta, ctaTop = 722, indicator, backAt = [28, 83], progressTop }: { step?: number; children: ReactNode; cta: ReactNode; ctaTop?: number; indicator?: Indicator; backAt?: [number, number]; progressTop?: number }) {
+/** Tenants verify last, so their onboarding is one step longer than the landlord's. */
+const TENANT_STEPS = 6;
+
+export function StepFrame({ step, total, children, cta, ctaTop = 722, indicator, backAt = [28, 83], progressTop }: { step?: number; total?: number; children: ReactNode; cta: ReactNode; ctaTop?: number; indicator?: Indicator; backAt?: [number, number]; progressTop?: number }) {
   const nav = useNav();
   return (
     <Screen indicator={indicator}>
@@ -39,7 +42,7 @@ export function StepFrame({ step, children, cta, ctaTop = 722, indicator, backAt
       </div>
       {step && (
         <div className="step__progress" style={progressTop !== undefined ? { top: progressTop } : undefined}>
-          <ProgressBar step={step} />
+          <ProgressBar step={step} total={total} />
         </div>
       )}
       {children}
@@ -51,7 +54,7 @@ export function StepFrame({ step, children, cta, ctaTop = 722, indicator, backAt
 }
 
 /** Scrolling onboarding frame (long forms): progress bar sticks to the top. */
-export function ScrollStepFrame({ step, children, backAt = [26, 87] }: { step: number; children: ReactNode; backAt?: [number, number] }) {
+export function ScrollStepFrame({ step, total, children, backAt = [26, 87] }: { step: number; total?: number; children: ReactNode; backAt?: [number, number] }) {
   const nav = useNav();
   return (
     <Screen>
@@ -59,7 +62,7 @@ export function ScrollStepFrame({ step, children, backAt = [26, 87] }: { step: n
         <BackLink onClick={nav.back} />
       </div>
       <div className="step-scroll__progress">
-        <ProgressBar step={step} />
+        <ProgressBar step={step} total={total} />
       </div>
       <div className="scroll step-scroll">{children}</div>
     </Screen>
@@ -67,7 +70,7 @@ export function ScrollStepFrame({ step, children, backAt = [26, 87] }: { step: n
 }
 
 /* ------------------------------------------------------------------ */
-/* 1 / 5 — Role Selection (tenant + landlord fork)                    */
+/* 1 — Role Selection (tenant + landlord fork)                    */
 /* ------------------------------------------------------------------ */
 
 export function RoleSelection({ initialRole = null }: { initialRole?: Role | null }) {
@@ -77,6 +80,7 @@ export function RoleSelection({ initialRole = null }: { initialRole?: Role | nul
   const [role, setRole] = useState<Role | null>(params.role ?? initialRole);
   const [tried, setTried] = useState(false);
   const shake = useAnimationControls();
+  const total = role === 'landlord' ? 5 : TENANT_STEPS;
 
   const next = () => {
     if (!role) {
@@ -89,19 +93,21 @@ export function RoleSelection({ initialRole = null }: { initialRole?: Role | nul
   };
 
   return (
-    <StepFrame step={1} backAt={initialRole === 'landlord' ? [32, 83] : [28, 83]} cta={<PrimaryWithSkip label="Next" onPrimary={next} onSkip={nav.back} />}>
+    <StepFrame step={1} total={total} backAt={initialRole === 'landlord' ? [32, 83] : [28, 83]} cta={<PrimaryWithSkip label="Next" onPrimary={next} onSkip={nav.back} />}>
       <motion.div className="step__title" {...rise()}>
-        <TitleBlock subtitle="1 / 5" title="How will you be using Espas.you?" description="Choose an option below." />
+        <TitleBlock subtitle={`1 / ${total}`} title="How will you be using Espas.you?" description="Choose an option below." />
       </motion.div>
       <motion.div className="role__options" {...rise(0.08)}>
-        <motion.div className="role__options-inner" role="radiogroup" animate={shake}>
+        <motion.div animate={shake}>
+          <RovingGroup label="How will you be using Espas.you?" className="role__options-inner">
           <RadioCard label="I’m looking for a place to rent" selected={role === 'tenant'} onSelect={() => setRole('tenant')} />
           <RadioCard label="I want to list my property" selected={role === 'landlord'} onSelect={() => setRole('landlord')} />
+          </RovingGroup>
         </motion.div>
       </motion.div>
       <AnimatePresence>
         {!role && tried && (
-          <motion.p className="role__hint t-b2-medium c-grey" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+          <motion.p role="alert" className="role__hint t-b2-medium c-grey" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
             Pick one to continue
           </motion.p>
         )}
@@ -115,7 +121,7 @@ export function RoleSelectionLandlord() {
 }
 
 /* ------------------------------------------------------------------ */
-/* 2 / 5 — Location                                                    */
+/* 2 / 6 — Location                                                    */
 /* ------------------------------------------------------------------ */
 
 export function TenantLocation() {
@@ -132,9 +138,9 @@ export function TenantLocation() {
   };
 
   return (
-    <StepFrame step={2} cta={<PrimaryWithSkip label="Yes, go ahead" skipLabel="Skip for now" onPrimary={() => setAsking(true)} onSkip={() => nav.push('tenantBasicInfo')} />}>
+    <StepFrame step={2} total={TENANT_STEPS} cta={<PrimaryWithSkip label="Yes, go ahead" skipLabel="Skip for now" onPrimary={() => setAsking(true)} onSkip={() => nav.push('tenantBasicInfo')} />}>
       <motion.div className="step__title" {...rise()}>
-        <TitleBlock subtitle="2 / 5" title="Do you mind sharing your location?" description="Share your location to find nearby rentals." />
+        <TitleBlock subtitle="2 / 6" title="Do you mind sharing your location?" description="Share your location to find nearby rentals." />
       </motion.div>
       <AnimatePresence>
         {located && (
@@ -151,6 +157,7 @@ export function TenantLocation() {
         open={asking}
         title="Allow “Espas.you” to use your location?"
         message="Your location is used to show nearby spaces and commute times."
+        onDismiss={() => setAsking(false)}
         actions={[
           { label: 'Allow Once', onPress: allow },
           { label: 'Allow While Using App', onPress: allow, bold: true },
@@ -168,7 +175,7 @@ export function TenantLocation() {
 }
 
 /* ------------------------------------------------------------------ */
-/* 3 / 5 — Preferences & needs (budget, move-in, lease)               */
+/* 3 / 6 — Preferences & needs (budget, move-in, lease)               */
 /* ------------------------------------------------------------------ */
 
 export function TenantBasicInfo() {
@@ -179,10 +186,10 @@ export function TenantBasicInfo() {
   const [lease, setLease] = useState<string | null>(null);
 
   return (
-    <ScrollStepFrame step={3}>
+    <ScrollStepFrame step={3} total={TENANT_STEPS}>
       <div className="basic-info">
         <motion.div {...rise()}>
-          <TitleBlock subtitle="3 / 5" title="Set your rental preferences" description="Help us suggest rentals that fit your needs." />
+          <TitleBlock subtitle="3 / 6" title="Set your rental preferences" description="Help us suggest rentals that fit your needs." />
         </motion.div>
         <motion.div className="basic-info__fields" {...rise(0.08)}>
           <RangeSlider value={budget} onChange={setBudget} />
@@ -204,7 +211,7 @@ export function TenantBasicInfo() {
 }
 
 /* ------------------------------------------------------------------ */
-/* 4 / 5 — Interests                                                   */
+/* 4 / 6 — Interests                                                   */
 /* ------------------------------------------------------------------ */
 
 export function TenantPreferences() {
@@ -214,10 +221,10 @@ export function TenantPreferences() {
   const toggle = (t: string) => setPicked((p) => (p.includes(t) ? p.filter((x) => x !== t) : [...p, t]));
 
   return (
-    <ScrollStepFrame step={4} backAt={[27, 87]}>
+    <ScrollStepFrame step={4} total={TENANT_STEPS} backAt={[27, 87]}>
       <div className="prefs">
         <motion.div {...rise()}>
-          <TitleBlock subtitle="4 / 5" title="What matters in your next home?" description="Choose preferences to help us suggest suitable rentals." />
+          <TitleBlock subtitle="4 / 6" title="What matters in your next home?" description="Choose preferences to help us suggest suitable rentals." />
         </motion.div>
         <div className="prefs__chips">
           {preferenceTags.map((t, i) => {
@@ -273,7 +280,7 @@ export function TenantPreferences() {
 }
 
 /* ------------------------------------------------------------------ */
-/* 5 / 5 — Notifications                                               */
+/* 5 / 6 (landlord 5 / 5) — Notifications                                               */
 /* ------------------------------------------------------------------ */
 
 export function NotificationsStep({ next, role }: { next: ScreenId; role: Role }) {
@@ -288,6 +295,7 @@ export function NotificationsStep({ next, role }: { next: ScreenId; role: Role }
   return (
     <StepFrame
       step={5}
+      total={role === 'landlord' ? 5 : TENANT_STEPS}
       ctaTop={role === 'landlord' ? 725 : 677}
       progressTop={role === 'landlord' ? 79 : undefined}
       indicator={role === 'landlord' ? 'grey' : 'dark'}
@@ -298,13 +306,14 @@ export function NotificationsStep({ next, role }: { next: ScreenId; role: Role }
         {role === 'landlord' ? (
           <TitleBlock subtitle="5 / 5" title="Would you like notifications?" description="Get notified about messages from prospective tenants." />
         ) : (
-          <TitleBlock subtitle="5 / 5" title="Would you like notifications?" description="Get updates on rentals, messages, and applications." />
+          <TitleBlock subtitle="5 / 6" title="Would you like notifications?" description="Get updates on rentals, messages, and applications." />
         )}
       </motion.div>
       <SystemAlert
         open={asking}
         title="“Espas.you” Would Like to Send You Notifications"
         message="Notifications may include alerts, sounds, and icon badges. These can be configured in Settings."
+        onDismiss={() => setAsking(false)}
         actions={[
           { label: 'Don’t Allow', onPress: () => decide(false) },
           { label: 'Allow', onPress: () => decide(true), bold: true },
@@ -315,7 +324,7 @@ export function NotificationsStep({ next, role }: { next: ScreenId; role: Role }
 }
 
 export function TenantNotifications() {
-  return <NotificationsStep next="reliabilityScore" role="tenant" />;
+  return <NotificationsStep next="tenantVerify" role="tenant" />;
 }
 
 /* ------------------------------------------------------------------ */
@@ -323,9 +332,9 @@ export function TenantNotifications() {
 /* ------------------------------------------------------------------ */
 
 /** Juan's card follows his live score: a number, or Building history when there is no rent on record. */
-const youCard = (r: ScoreResult): TrustCard => ({
+const youCard = (r: ScoreResult, verified = true): TrustCard => ({
   id: 'juan', title: juan.name, thumb: '/figma/juan-portrait.webp', shape: 'person',
-  chip: { label: 'Verified Tenant', tone: 'red' },
+  chip: verified ? { label: 'Verified Tenant', tone: 'red' } : { label: 'ID not verified yet', tone: 'grey' },
   pill: r.kind === 'scored' ? { label: 'Score', value: String(r.score) } : { label: '', value: 'Building history' },
 });
 /** Only ever a verified host: Anna stands in while Shiela's ID step is skipped. */
@@ -340,12 +349,13 @@ const placeCard = (title: string): TrustCard => ({ id: 'loft', title, thumb: lis
 /** Tenant sees what the platform promises; the landlord sees the kind of applicants they will meet. */
 const STACK = {
   tenant: {
-    cards: (r: ScoreResult, host: Landlord) => [youCard(r), placeCard('Places fit for you'), hostCard('Reliable Landlords', host)],
-    summary: 'You are a verified tenant. Next up: move-in ready places fit for you, from reliable, verified landlords.',
+    cards: (r: ScoreResult, host: Landlord, verified: boolean) => [youCard(r, verified), placeCard('Places fit for you'), hostCard('Reliable Landlords', host)],
+    summary: (verified: boolean) => `${verified ? 'You are a verified tenant.' : 'Your ID is not verified yet.'} Next up: move-in ready places fit for you, from reliable, verified landlords.`,
   },
   landlord: {
-    cards: (r: ScoreResult) => [youCard(r), applicantCard('maryjoy'), applicantCard('ella')],
-    summary: 'Examples of applicants you will meet: verified tenants with a reliability score, and a first-time renter shown as Building history instead of a low number.',
+    // Only verified tenants can apply, so Bryan stands in while Juan's ID step is skipped.
+    cards: (r: ScoreResult, _host: Landlord, verified: boolean) => [verified ? youCard(r) : applicantCard('bryan'), applicantCard('maryjoy'), applicantCard('ella')],
+    summary: () => 'Examples of applicants you will meet: verified tenants with a reliability score, and a first-time renter shown as Building history instead of a low number.',
   },
 };
 
@@ -355,13 +365,14 @@ export function ReliabilityScore({ role, title, body, cta, onNext, onSkip }: { r
   const { state } = useStore();
   const score = useTenantScore();
   const { cards, summary } = STACK[role];
+  const verified = isTenantVerified(state);
   const host = isVerified(state, landlords.shiela) ? landlords.shiela : landlords.annaLee;
   return (
     <Screen tone="light" indicator={role === 'landlord' ? 'grey' : 'dark'} className={`score--${role}`} hideStatusBar backdrop={<ScoreAura />}>
       <div className="score__back">
         <BackLink onClick={nav.back} tone="light" />
       </div>
-      <TrustStack className="score__cards" cards={cards(score, host)} summary={summary} />
+      <TrustStack className="score__cards" cards={cards(score, host, verified)} summary={summary(verified)} />
       <div className="score__stack">
         <motion.div className="score__copy" {...rise(0.35)}>
           <h1 className="score__title score__title--semibold">{title}</h1>
@@ -394,16 +405,17 @@ export function TenantReliabilityScore() {
 
 const END = {
   tenant: { body: "We’ve tailored your feed based on your lifestyle and budget. Let's find a space that feels like home.", home: 'tenantDashboard' },
+  tenantUnverified: { body: 'Browse and save homes now. Verify your ID when you’re ready to send an application.', home: 'tenantDashboard' },
   landlord: { body: "Your listings now carry the Verified badge. Let's find tenants you can trust.", home: 'landlordDashboard' },
-  unverified: { body: 'Look around and draft your first listing. Verify your ID to publish it and earn the Verified badge.', home: 'landlordDashboard' },
-} as const satisfies Record<'tenant' | 'landlord' | 'unverified', { body: string; home: ScreenId }>;
+  landlordUnverified: { body: 'Look around and draft your first listing. Verify your ID to publish it and earn the Verified badge.', home: 'landlordDashboard' },
+} as const satisfies Record<Role | `${Role}Unverified`, { body: string; home: ScreenId }>;
 
 const END_HOUSES = ['/figma/end-house.webp', '/figma/end-house-2.webp', '/figma/end-house-3.webp', '/figma/end-house-4.webp', '/figma/end-house-5.webp'];
 
 export function EndOfOnboarding({ role = 'tenant' }: { role?: 'tenant' | 'landlord' }) {
   const nav = useNav<ScreenId>();
   const { state } = useStore();
-  const { body, home } = END[role === 'landlord' && !isVerified(state, landlords.shiela) ? 'unverified' : role];
+  const { body, home } = END[state[role].verification === 'verified' ? role : (`${role}Unverified` as const)];
   return (
     <Screen
       background="var(--surface-highlight)"

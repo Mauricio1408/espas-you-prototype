@@ -13,13 +13,12 @@ import { useNav, useParams } from '../../nav/Navigator';
 import { availability, isVerified, useStore, type ListingDraft } from '../../state/store';
 import { rise } from '../onboarding/Onboarding';
 import type { ScreenId } from '../registry';
-import { LandlordFrame, LField } from './Landlord';
+import { FormFrame } from '../onboarding/IdStep';
+import { LField } from './Landlord';
 import './addlisting.css';
 
 /**
- * Add Listing 1–5 + Published. The Figma file only has these as wireframes
- * (WF · 03 Landlord Journey, 2310:1312 → 2311:1522); this is the hi-fi build
- * of that flow using the same tokens and components as the rest of the app.
+ * Add Listing 1–5 + Published. Figma: HF · 08 Add Listing (3307:15789).
  */
 
 const spring = [0.32, 0.72, 0, 1] as const;
@@ -76,7 +75,7 @@ export function AddListing1() {
   const { d, set } = useDraft();
   const ok = d.title.trim().length > 2 && d.address.trim().length > 3 && d.city.trim().length > 1;
   return (
-    <LandlordFrame step={1} ctaSpace={110} cta={<NextButton review={review} disabled={!ok} onNext={() => nav.push('addListing2')} />}>
+    <FormFrame step={1} ctaSpace={110} cta={<NextButton review={review} disabled={!ok} onNext={() => nav.push('addListing2')} />}>
       <motion.div {...rise()}>
         <TitleBlock subtitle="1 / 5" title="Where's your property?" description="Renters search by area first, so be precise." />
       </motion.div>
@@ -89,7 +88,7 @@ export function AddListing1() {
         <LField label="City" value={d.city} onChange={(v) => set('city', v)} />
         <LField label="Nearest transit / landmark" value={d.transit} onChange={(v) => set('transit', v)} />
       </motion.div>
-    </LandlordFrame>
+    </FormFrame>
   );
 }
 
@@ -123,7 +122,7 @@ export function AddListing2() {
   const { review } = useParams<{ review: boolean }>();
   const { d, set } = useDraft();
   return (
-    <LandlordFrame step={2} ctaSpace={110} cta={<NextButton review={review} onNext={() => nav.push('addListing3')} />}>
+    <FormFrame step={2} ctaSpace={110} cta={<NextButton review={review} onNext={() => nav.push('addListing3')} />}>
       <motion.div {...rise()}>
         <TitleBlock subtitle="2 / 5" title="Tell us about the space" description="This is what filters match against." />
       </motion.div>
@@ -140,7 +139,7 @@ export function AddListing2() {
           <Options options={['Air conditioning', 'Fast Wi-Fi', 'Washing machine', 'Parking', 'Pet-friendly', '24/7 security']} value={d.amenities} onChange={(v) => set('amenities', v)} />
         </Group>
       </motion.div>
-    </LandlordFrame>
+    </FormFrame>
   );
 }
 
@@ -158,7 +157,7 @@ export function AddListing3() {
   };
   const slots = Array.from({ length: 6 }, (_, i) => d.photos[i + 1]);
   return (
-    <LandlordFrame
+    <FormFrame
       step={3}
       ctaSpace={150}
       cta={
@@ -213,7 +212,7 @@ export function AddListing3() {
           of 8 photos added
         </p>
       </motion.div>
-    </LandlordFrame>
+    </FormFrame>
   );
 }
 
@@ -227,7 +226,7 @@ export function AddListing4() {
   const { d, set } = useDraft();
   const rentOk = Number(d.rent.replace(/\D/g, '')) > 0;
   return (
-    <LandlordFrame step={4} ctaSpace={110} cta={<NextButton review={review} disabled={!rentOk} onNext={() => nav.push('addListing5')} />}>
+    <FormFrame step={4} ctaSpace={110} cta={<NextButton review={review} disabled={!rentOk} onNext={() => nav.push('addListing5')} />}>
       <motion.div {...rise()}>
         <TitleBlock subtitle="4 / 5" title="Set your price" description="You can change this anytime after publishing." />
       </motion.div>
@@ -256,7 +255,7 @@ export function AddListing4() {
         <Dropdown label="Minimum lease" options={['1 month', '3 months', '6 months', '12 months']} value={d.minLease} onChange={(v) => set('minLease', v)} />
         <DateField label="Available from" value={d.available} onChange={(v) => set('available', v)} />
       </motion.div>
-    </LandlordFrame>
+    </FormFrame>
   );
 }
 
@@ -293,13 +292,13 @@ export function AddListing5() {
   const [busy, setBusy] = useState(false);
   const rent = Number(d.rent.replace(/\D/g, ''));
   return (
-    <LandlordFrame
+    <FormFrame
       step={5}
       ctaSpace={170}
       cta={
         <div className="al-cta">
           {!verified && !d.published ? (
-            <Button onClick={() => nav.push('landlordVerify', { params: { toPublish: true } })}>Verify ID to publish</Button>
+            <Button onClick={() => nav.push('landlordVerify', { params: { gate: 'publish' } })}>Verify ID to publish</Button>
           ) : (
           <Button
             disabled={!consent || busy}
@@ -386,7 +385,7 @@ export function AddListing5() {
           <span className="t-b2">I confirm the details above are accurate and I have the right to rent out this property.</span>
         </label>
       </motion.div>
-    </LandlordFrame>
+    </FormFrame>
   );
 }
 

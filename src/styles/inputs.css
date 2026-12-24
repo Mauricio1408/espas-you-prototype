@@ -106,6 +106,11 @@
 .select-pill > span {
   font: 500 20px/28px var(--font-display);
 }
+.dropdown__list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
 .dropdown__options {
   display: flex;
   flex-direction: column;

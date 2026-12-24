@@ -184,7 +184,7 @@
   box-shadow: var(--elevation-raised);
 }
 .auth-option--facebook {
-  background: #0080ff;
+  background: #0866ff; /* Facebook's own blue: 4.8:1 with white */
   color: #fff;
 }
 .auth-option--mobile {
@@ -241,7 +241,7 @@
   box-shadow: var(--elevation-default);
 }
 .social-btn--facebook {
-  background: #5199f5;
+  background: #0866ff;
 }
 
 /* ---------- Spinner ---------- */

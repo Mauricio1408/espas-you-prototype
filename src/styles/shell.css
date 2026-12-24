@@ -223,6 +223,39 @@
   color: var(--red-300);
 }
 
+.segmented--three {
+  grid-template-columns: 1fr 1fr 1fr;
+}
+.segmented button.is-filled {
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14);
+}
+.stay-control {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.stay-control legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font: 500 14px/20px var(--font-body);
+  color: var(--text-black);
+}
+.stay-control small {
+  display: block;
+  font: 400 13px/18px var(--font-body);
+  color: var(--text-grey);
+}
+.stay-control:disabled .segmented {
+  opacity: 0.5;
+}
+.stay-control:disabled button {
+  cursor: default;
+}
+
 .panel-switch {
   display: flex;
   align-items: center;

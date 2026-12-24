@@ -3,13 +3,16 @@ import { useEffect, useRef, useState } from 'react';
 import { ChevronsDown, Share2, Trash2 } from 'react-feather';
 import { Screen } from '../../components/Chrome';
 import { Icon3D } from '../../components/Icon3D';
-import { BackButton, Button } from '../../components/Controls';
+import { BackButton, Button, RovingGroup } from '../../components/Controls';
 import { TenantBottomNav, toast } from '../../components/Feed';
 import { SuccessBadge } from '../../components/Success';
+import { Timeline } from '../../components/Timeline';
+import { stayDates } from '../../data/lease';
 import { emojiFor } from '../../data/emoji';
 import { avatars, isShielas, juan, landlordThreads, listingById, peso, ratingLabel, savedLabels, threads, type Listing } from '../../data/mock';
 import { useNav, useParams } from '../../nav/Navigator';
-import { applicationFor, isVerified, seedConversation, sentApplications, shielaApplication, useStore, useTenantScore, type Application, type ChatMessage } from '../../state/store';
+import { onActivate } from '../../lib/onActivate';
+import { applicationFor, isTenantVerified, isVerified, seedConversation, sentApplications, shielaApplication, useStore, useTenantScore, type Application, type ChatMessage } from '../../state/store';
 import type { ScreenId } from '../registry';
 import './inbox.css';
 
@@ -43,7 +46,7 @@ export function RoundIcon({ src, w, h, label, onClick }: { src: string; w: numbe
 
 export function Tabs<T extends string>({ tabs, value, onChange, id, plain }: { tabs: T[]; value: T; onChange: (t: T) => void; id: string; plain?: T[] }) {
   return (
-    <div className="itabs" role="tablist" data-id={id}>
+    <RovingGroup role="tablist" label="Filter" className="itabs" data-id={id}>
       {tabs.map((t) => (
         <button key={t} type="button" role="tab" aria-selected={t === value} className={t === value ? 'is-on' : ''} onClick={() => onChange(t)}>
           {t === value && <motion.span layoutId={`itab-${id}`} className="itabs__thumb" transition={{ type: 'spring', stiffness: 500, damping: 36 }} />}
@@ -53,7 +56,7 @@ export function Tabs<T extends string>({ tabs, value, onChange, id, plain }: { t
           </span>
         </button>
       ))}
-    </div>
+    </RovingGroup>
   );
 }
 
@@ -125,15 +128,9 @@ const rowMotion = (index: number) => ({
   transition: { duration: 0.4, ease: spring, delay: index * 0.05 },
 });
 
-const onEnter = (fn: () => void) => (e: React.KeyboardEvent) => {
-  if ((e.key !== 'Enter' && e.key !== ' ') || e.target !== e.currentTarget) return;
-  e.preventDefault();
-  fn();
-};
-
 function ListingRow({ onOpen, index, ...card }: RowProps) {
   return (
-    <motion.div className="lrow" role="button" tabIndex={0} onClick={onOpen} onKeyDown={onEnter(onOpen)} whileTap={{ scale: 0.98 }} {...rowMotion(index)}>
+    <motion.div className="lrow" role="button" tabIndex={0} onClick={onOpen} onKeyDown={onActivate(onOpen)} whileTap={{ scale: 0.98 }} {...rowMotion(index)}>
       <RowCard {...card} />
     </motion.div>
   );
@@ -218,7 +215,7 @@ function SwipeRow({
         }}
         onDragEnd={endDrag}
         onClick={press}
-        onKeyDown={onEnter(() => {
+        onKeyDown={onActivate(() => {
           dragged.current = false;
           press();
         })}
@@ -547,7 +544,7 @@ export function ChatThread() {
           <img src={avatar} alt="" />
         </span>
         <div className="chat__who">
-          <p className="t-b1-semibold">{name}</p>
+          <h1 className="t-b1-semibold">{name}</h1>
           <p className="t-b3 c-grey">{name === 'Juan Dela Cruz' ? (toShiela ? `Applicant · ${listingById(toShiela.listingId).title}` : `Inquiry · ${t.property}`) : `${t.property} · usually replies within a day`}</p>
         </div>
       </div>
@@ -581,9 +578,10 @@ export function Account() {
   const { state, update } = useStore();
   const notif = state.tenant.notifications ?? true;
   const sent = sentApplications(state);
+  const verified = isTenantVerified(state);
   const score = useTenantScore();
   const Row = ({ icon, w, h, label, value, badge, onClick, trailing }: { icon: string; w: number; h: number; label: string; value?: string; badge?: number; onClick?: () => void; trailing?: React.ReactNode }) => (
-    <motion.div role="button" tabIndex={0} className="arow" onClick={onClick} onKeyDown={(e) => e.key === 'Enter' && onClick?.()} whileTap={{ backgroundColor: 'rgba(0,0,0,0.03)' }}>
+    <motion.div role="button" tabIndex={0} className="arow" onClick={onClick} onKeyDown={onActivate(onClick)} whileTap={{ backgroundColor: 'rgba(0,0,0,0.03)' }}>
       <span className="arow__icon">
         {icon === 'feather:chevrons-down' ? <ChevronsDown size={22} strokeWidth={2} color="#1e1e1e" /> : <img src={`/figma/${icon}.svg`} width={w} height={h} alt="" />}
         {!!badge && <span className="arow__badge">{badge}</span>}
@@ -597,17 +595,19 @@ export function Account() {
   return (
     <Screen indicator="grey" footer={<TenantBottomNav active="account" />}>
       <div className="scroll inbox inbox--account">
-        <p className="t-b2 account__label">Account</p>
+        <h1 className="t-b2 account__label">Account</h1>
         <motion.div className="profile-card" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: spring }}>
           <div className="profile-card__avatar">
             <img src="/figma/juan-portrait.webp" alt={juan.name} />
           </div>
           <p className="t-h2">{juan.name}</p>
           <div className="profile-card__chips">
-            <span className="vchip">
-              <img src="/figma/verified-chip.svg" width={16} height={16} alt="" />
-              ID verified
-            </span>
+            {verified && (
+              <span className="vchip">
+                <img src="/figma/verified-chip.svg" width={16} height={16} alt="" />
+                ID verified
+              </span>
+            )}
             <span className="vchip">
               <img src="/figma/verified-chip.svg" width={16} height={16} alt="" />
               Employment verified
@@ -632,7 +632,7 @@ export function Account() {
         </motion.div>
         <div className="agroup">
           <Row icon="icon-user" w={16.6667} h={18.5} label="Personal information" onClick={() => nav.push('apply1', { params: { review: true } })} />
-          <Row icon="icon-shield-outline" w={16.6667} h={20.3333} label="Identity verification" value="Verified" onClick={() => nav.push('scoreDetails')} />
+          <Row icon="icon-shield-outline" w={16.6667} h={20.3333} label="Identity verification" value={verified ? 'Verified' : 'Not verified'} onClick={() => (verified ? nav.push('scoreDetails') : nav.push('tenantVerify', { params: { gate: 'profile' } }))} />
           <Row icon="icon-file-text" w={16.6667} h={20.3333} label="My applications" value={`${sent.filter((a) => a.status !== 'declined').length} active`} badge={sent.filter((a) => a.status === 'approved').length || undefined} onClick={() => nav.push('applicationList', { transition: 'dissolve' })} />
         </div>
         <div className="agroup">
@@ -664,15 +664,23 @@ export function ApplicationStatus() {
   const l = listingById(app.listingId);
   const approved = app.status === 'approved';
   const declined = app.status === 'declined';
-  const title = approved ? 'Application approved!' : declined ? 'Not this time' : 'Under review';
-  const sub = approved
-    ? 'Your application has been approved by the landlord'
+  const { stay } = app;
+  const dates = stayDates(app.moveIn, l);
+  const host = l.landlord.name.split(' ')[0];
+  const rated = state.review.submitted;
+  const title = stay === 'ended' ? 'Your lease has ended' : stay === 'movedIn' ? 'You’re home' : approved ? 'Application approved!' : declined ? 'Not this time' : 'Under review';
+  const sub = stay === 'ended'
+    ? rated ? `You rated the place and ${host}.` : `Rate the place and ${host} separately.`
+    : stay === 'movedIn'
+    ? `Message ${host} if you need anything.`
+    : approved
+    ? `${host} approved your application.`
     : declined
       ? `${l.landlord.name.split(' ')[0]} chose another applicant. Your Reliability Score is unaffected.`
       : `${l.landlord.name.split(' ')[0]} is reviewing your details.${isShielas(l) ? ' Switch to the landlord journey to decide.' : ''}`;
 
   return (
-    <Screen tone="light" indicator="dark" backdrop={<div className="sent__hero approved__hero"><img src={l.id === 'cozy-loft' ? '/figma/listing-hero.webp' : l.image} alt="" /></div>}>
+    <Screen tone="light" indicator="dark" className={approved ? 'approved--stay' : ''} backdrop={<div className="sent__hero approved__hero"><img src={l.id === 'cozy-loft' ? '/figma/listing-hero.webp' : l.image} alt="" /></div>}>
       <motion.button type="button" className="glass-round approved__back" whileTap={{ scale: 0.9 }} onClick={nav.back} aria-label="Back">
         <img src="/figma/glass-arrow-left-24.svg" width={24} height={24} alt="" />
       </motion.button>
@@ -683,7 +691,7 @@ export function ApplicationStatus() {
           {declined ? '✕' : <span className="approved__spinner" />}
         </motion.div>
       )}
-      {approved && <Burst />}
+      {approved && !stay && <Burst />}
       <div className="approved__body">
         <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.35, duration: 0.5, ease: spring }}>
           <h1 className="t-title-3">{title}</h1>
@@ -694,7 +702,7 @@ export function ApplicationStatus() {
             <img src={l.id === 'cozy-loft' ? '/figma/listing-hero.webp' : l.image} alt="" />
           </div>
           <div className="applying__info">
-            <p className="applying__kicker">Applying for:</p>
+            <p className="applying__kicker">{approved ? 'Your home:' : 'Applying for:'}</p>
             <p className="t-b1-semibold c-primary applying__title">{l.title}</p>
             <p className="applying__row">
               <span className="t-b2-medium">{peso(l.price)}/month</span>
@@ -711,13 +719,22 @@ export function ApplicationStatus() {
             </p>
           </div>
         </motion.div>
+        {approved && (
+          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5, duration: 0.5, ease: spring }}>
+            <Timeline
+              steps={[
+                { title: stay ? 'Moved in' : 'Move-in', sub: dates.moveIn, state: stay ? 'done' : 'current' },
+                { title: stay === 'ended' ? 'Lease ended' : 'Lease ends', sub: stay === 'ended' ? dates.ends : `${dates.ends} · you can rate your stay then`, state: stay === 'ended' ? 'done' : stay ? 'current' : 'todo' },
+              ]}
+            />
+          </motion.div>
+        )}
         <motion.div className="sent__buttons" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.55, duration: 0.5, ease: spring }}>
-          <Button onClick={() => nav.push('chatThread', { params: { name: l.landlord.name } })}>Message landlord</Button>
-          {approved ? (
-            <Button variant="secondary" className="btn--outline-light" onClick={() => nav.push('rateStay', { params: { id: l.id } })}>
-              Skip ahead: rate your stay
-            </Button>
-          ) : (
+          {stay === 'ended' && <Button onClick={() => nav.push('rateStay', { params: { id: l.id } })}>{rated ? 'See your ratings' : 'Rate your stay'}</Button>}
+          <Button variant={stay === 'ended' ? 'secondary' : 'primary'} className={stay === 'ended' ? 'btn--outline-light' : ''} onClick={() => nav.push('chatThread', { params: { name: l.landlord.name } })}>
+            Message landlord
+          </Button>
+          {stay !== 'ended' && (
             <Button variant="secondary" className="btn--outline-light" onClick={() => nav.reset(['tenantDashboard'], { transition: 'push' })}>
               Back to dashboard
             </Button>

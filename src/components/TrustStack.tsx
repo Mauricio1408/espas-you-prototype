@@ -8,7 +8,7 @@ export type TrustCard = {
   title: string;
   thumb: string;
   shape: 'person' | 'place';
-  chip: { label: string; tone: 'red' | 'green' };
+  chip: { label: string; tone: 'red' | 'green' | 'grey' };
   pill: { label: string; value: string };
 };
 
