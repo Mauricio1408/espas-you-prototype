@@ -39,7 +39,7 @@
 .score-log__score { font: 600 20px/1 var(--font-display); color: var(--text-black); }
 
 /* Dual rating (View Listing, map sheet) */
-.dual { display: flex; flex-direction: column; gap: var(--v-2); width: 100%; }
+.dual { display: flex; flex-direction: column; gap: 16px; width: 100%; }
 .dual__cols { display: grid; grid-template-columns: 1fr 1fr; gap: var(--v-2); }
 .dual__col { text-align: left; background: var(--surface-highlight); border: 1px solid var(--stroke); border-radius: 16px; padding: var(--v-3); display: flex; flex-direction: column; gap: 6px; cursor: pointer; transition: border-color 0.2s; }
 .dual__col.is-open { border-color: var(--surface-primary); }
@@ -53,13 +53,13 @@
 .dual__label { display: block; font: 500 12px/1.3 var(--font-body); color: var(--text-grey); text-box: trim-both cap alphabetic; }
 .dual__score { display: flex; align-items: center; gap: 6px; height: 15px; font: 700 20px/1.2 var(--font-display); color: var(--text-black); }
 .dual__hint { display: flex; align-items: center; font: 500 12px/1.35 var(--font-body); color: var(--text-grey); }
-.dual__parts { overflow: hidden; }
-.dual__panel { display: flex; flex-direction: column; gap: 12px; padding: 12px 8px; border-radius: 8px; background: var(--neutral-900, #1e1e1e); }
+.dual__parts { overflow: hidden; margin-top: -16px; } /* the panel's own margin replaces this gap, so it opens without a jump */
+.dual__panel { margin-top: 16px; display: flex; flex-direction: column; gap: 12px; padding: 12px 8px; border-radius: 8px; background: var(--neutral-900, #1e1e1e); }
 .dual__part { display: grid; grid-template-columns: 120px 1fr 23px; align-items: center; gap: var(--v-2); height: 14px; font: 400 14px/1 var(--font-body); color: var(--text-white); }
 .dual__part b { font-weight: 600; text-align: right; }
 .dual__bar { height: 6px; border-radius: 99px; background: var(--surface-default); overflow: hidden; }
 .dual__bar span { display: block; height: 100%; background: var(--yellow-400); border-radius: inherit; }
-.dual__foot { font: 400 12px/1.4 var(--font-body); color: var(--text-grey); }
+.dual__foot { font: 400 12px/20px var(--font-body); text-box: trim-both cap alphabetic; color: var(--text-grey); }
 
 /* Costs */
 .costs { display: flex; flex-direction: column; gap: var(--v-3); width: 100%; }

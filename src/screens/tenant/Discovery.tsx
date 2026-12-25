@@ -440,7 +440,6 @@ export function ViewListing() {
   const gallery = isHero ? ['/figma/listing-hero.webp', ...(listing.gallery ?? []).slice(1)] : listing.gallery ?? [listing.image, photos.aptWarmWood, photos.bathroom];
   const applied = applicationFor(state, listing.id);
   const taken = isOccupied(listing);
-  const verified = isVerified(state, listing.landlord);
   const terms = termsFor(listing);
   const d = listing.details;
   const count = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
@@ -524,32 +523,6 @@ export function ViewListing() {
           </motion.div>
 
           <DualRating listing={listing} />
-
-          <img src="/figma/divider-dashed.svg" width={385} height={1} alt="" />
-
-          <div className="landlord-row">
-            <div className="landlord-row__avatar">
-              <div className="landlord-row__ring">
-                <img src={isHero ? '/figma/landlord-shiela.webp' : listing.landlord.avatar} alt="" />
-              </div>
-              {verified && (
-                <span className="landlord-row__check">
-                  <img src="/figma/icon-check-white-12.svg" width={12} height={12} alt="" />
-                </span>
-              )}
-            </div>
-            <div className="landlord-row__text">
-              <p className="landlord-row__meta">
-                <span>
-                  Host {listing.landlord.rating.toFixed(2)}
-                  <img src="/figma/icon-star-yellow-12.svg" width={12} height={12} alt="" />
-                </span>
-                <img src="/figma/dot-grey-4.svg" width={4} height={4} alt="" />
-                {verified ? 'Verified landlord' : 'ID not verified yet'}
-              </p>
-              <p className="landlord-row__name">{listing.landlord.name}</p>
-            </div>
-          </div>
 
           <img src="/figma/divider-dashed.svg" width={385} height={1} alt="" />
 
