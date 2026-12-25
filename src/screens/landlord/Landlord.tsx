@@ -313,7 +313,7 @@ export function LandlordDashboard() {
                   onKeyDown={onActivate(() => open(l))}
                 >
                   <div className="lcard__image">
-                    <img src={l.id === 'cozy-loft' ? '/figma/landlord-card-cozy-loft.webp' : l.image} alt="" loading="lazy" />
+                    <img src={l.id === 'cozy-loft' ? '/figma/listing-hero.webp' : l.image} alt="" loading="lazy" />
                   </div>
                   <div className="lcard__info">
                     {kind === 'occupied' && <span className="noissue-tag">No issues</span>}
